@@ -1,0 +1,107 @@
+(function (App) {
+  'use strict';
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function dateKey(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function parseDateKey(key) {
+    var p = String(key).split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+
+  function todayKey() {
+    return dateKey(new Date());
+  }
+
+  var WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+  function formatDateJa(key) {
+    var d = parseDateKey(key);
+    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+
+  function formatDateShort(key) {
+    var d = parseDateKey(key);
+    return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WEEKDAYS[d.getDay()] + '）';
+  }
+
+  function formatDateTimeJa(key, time) {
+    return formatDateJa(key) + (time ? ' ' + time : '（時刻未定）');
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function uid() {
+    return 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function findById(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {
+      /* フォールバックへ */
+    }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  App.util = {
+    pad: pad,
+    dateKey: dateKey,
+    parseDateKey: parseDateKey,
+    todayKey: todayKey,
+    WEEKDAYS: WEEKDAYS,
+    formatDateJa: formatDateJa,
+    formatDateShort: formatDateShort,
+    formatDateTimeJa: formatDateTimeJa,
+    esc: esc,
+    uid: uid,
+    findById: findById,
+    copyText: copyText,
+  };
+
+  App.sns = function (id) {
+    return findById(App.SNS_LIST, id) || { id: id, name: id };
+  };
+  App.status = function (id) {
+    return findById(App.STATUS_LIST, id) || App.STATUS_LIST[0];
+  };
+  App.media = function (id) {
+    return findById(App.MEDIA_TYPES, id) || App.MEDIA_TYPES[0];
+  };
+  App.agent = function (id) {
+    return findById(App.AI_AGENTS, id);
+  };
+})(window.SNSBoard = window.SNSBoard || {});

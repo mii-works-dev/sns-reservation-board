@@ -1,0 +1,231 @@
+/* 画面全体の制御 */
+(function (App) {
+  'use strict';
+
+  var U = App.util;
+  var today = U.todayKey();
+  var t = U.parseDateKey(today);
+
+  var state = {
+    year: t.getFullYear(),
+    month: t.getMonth(), // 0始まり
+    selected: today,
+    mode: 'day', // day | today | unreserved | upcoming
+  };
+
+  var els = {};
+
+  var MODES = {
+    day: {
+      heading: function () { return U.formatDateShort(state.selected) + 'の投稿'; },
+      filter: function (p) { return p.date === state.selected; },
+      showDate: false,
+      empty: 'この日の投稿はありません',
+    },
+    today: {
+      heading: function () { return '今日（' + U.formatDateShort(today) + '）の投稿'; },
+      filter: function (p) { return p.date === today; },
+      showDate: false,
+      empty: '今日の投稿はありません',
+    },
+    unreserved: {
+      heading: function () { return '未予約のある投稿'; },
+      filter: App.hasUnreserved,
+      showDate: true,
+      empty: '未予約の投稿はありません',
+    },
+    upcoming: {
+      heading: function () { return 'これからの投稿'; },
+      filter: function (p) { return p.date >= today; },
+      showDate: true,
+      empty: 'これからの投稿はありません',
+    },
+  };
+
+  var toastTimer;
+  function toast(msg, kind) {
+    els.toast.textContent = msg;
+    els.toast.className = 'toast is-shown' + (kind ? ' toast-' + kind : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      els.toast.className = 'toast';
+    }, 2800);
+  }
+
+  function warnIfNotSaved(ok) {
+    if (!ok) toast('このブラウザでは保存できませんでした。ページを閉じると内容が消えます', 'error');
+  }
+
+  function renderCalendar() {
+    els.monthLabel.textContent = state.year + '年' + (state.month + 1) + '月';
+    App.renderCalendar(els.calendar, {
+      year: state.year,
+      month: state.month,
+      selected: state.mode === 'day' ? state.selected : '',
+      posts: App.store.all(),
+    });
+  }
+
+  function renderList() {
+    var mode = MODES[state.mode];
+    els.listHeading.textContent = mode.heading();
+    els.tabs.forEach(function (b) {
+      var on = b.dataset.mode === state.mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    App.renderCards(els.cards, App.store.all().filter(mode.filter), {
+      showDate: mode.showDate,
+      emptyText: mode.empty,
+    });
+  }
+
+  function render() {
+    renderCalendar();
+    renderList();
+  }
+
+  function goMonth(delta) {
+    var d = new Date(state.year, state.month + delta, 1);
+    state.year = d.getFullYear();
+    state.month = d.getMonth();
+    renderCalendar();
+  }
+
+  function selectDate(key) {
+    var d = U.parseDateKey(key);
+    state.selected = key;
+    state.mode = 'day';
+    state.year = d.getFullYear();
+    state.month = d.getMonth();
+    render();
+  }
+
+  function closeAiMenus(except) {
+    document.querySelectorAll('.ai-menu').forEach(function (m) {
+      if (m === except) return;
+      m.hidden = true;
+      var btn = m.parentElement.querySelector('[data-action="toggle-ai"]');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  async function handoff(postId, snsId, agentId) {
+    var post = App.store.get(postId);
+    var agent = App.agent(agentId);
+    if (!post || !agent) return;
+    var text = App.buildHandoffText(post, snsId, agent);
+    var ok = await U.copyText(text);
+    closeAiMenus();
+    if (ok) toast(agent.copiedMessage || App.defaultCopiedMessage(agent), 'ok');
+    else toast('コピーできませんでした。ブラウザのクリップボード許可を確認してください', 'error');
+  }
+
+  function onCardsClick(e) {
+    var btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    var action = btn.dataset.action;
+    if (action === 'edit') {
+      App.form.openEdit(btn.dataset.id);
+    } else if (action === 'delete') {
+      var p = App.store.get(btn.dataset.id);
+      if (p && confirm('「' + (p.title || '（無題）') + '」を削除しますか？\nこの操作は取り消せません。')) {
+        warnIfNotSaved(App.store.remove(p.id));
+        render();
+        toast('削除しました');
+      }
+    } else if (action === 'toggle-ai') {
+      var menu = btn.parentElement.querySelector('.ai-menu');
+      var willOpen = menu.hidden;
+      closeAiMenus(menu);
+      menu.hidden = !willOpen;
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      // 既定（または投稿ごとの担当）のAIにフォーカスを合わせる。矢印キーで別のAIへ移動できる。
+      if (willOpen) (menu.querySelector('[data-preselected]') || menu.querySelector('button')).focus();
+    } else if (action === 'handoff') {
+      handoff(btn.dataset.id, btn.dataset.sns, btn.dataset.agent);
+    }
+  }
+
+  function onCardsChange(e) {
+    var sel = e.target;
+    if (sel.dataset.action !== 'status') return;
+    warnIfNotSaved(App.store.setPlatformStatus(sel.dataset.id, sel.dataset.sns, sel.value));
+    render();
+  }
+
+  function init() {
+    els.calendar = document.getElementById('calendar');
+    els.monthLabel = document.getElementById('month-label');
+    els.cards = document.getElementById('cards');
+    els.listHeading = document.getElementById('list-heading');
+    els.toast = document.getElementById('toast');
+    els.tabs = Array.prototype.slice.call(document.querySelectorAll('.view-tab'));
+
+    App.store.load();
+    App.settings.load();
+    if (!App.store.isStorageOk()) {
+      setTimeout(function () { warnIfNotSaved(false); }, 300);
+    }
+
+    App.form.init(function (post, ok) {
+      warnIfNotSaved(ok);
+      selectDate(post.date);
+      if (ok) toast('保存しました');
+    });
+
+    App.backup.init({ onChanged: render, notify: toast });
+    document.getElementById('open-backup').addEventListener('click', App.backup.open);
+    App.settingsView.init({
+      onSaved: function (ok) {
+        render();
+        if (ok) toast('設定を保存しました', 'ok');
+        else warnIfNotSaved(false);
+      },
+    });
+    document.getElementById('open-settings').addEventListener('click', App.settingsView.open);
+
+    document.getElementById('prev-month').addEventListener('click', function () { goMonth(-1); });
+    document.getElementById('next-month').addEventListener('click', function () { goMonth(1); });
+    document.getElementById('go-today').addEventListener('click', function () { selectDate(today); });
+    document.getElementById('new-post').addEventListener('click', function () {
+      App.form.openNew(state.mode === 'day' ? state.selected : today);
+    });
+
+    els.calendar.addEventListener('click', function (e) {
+      var cell = e.target.closest('.cal-cell');
+      if (cell) selectDate(cell.dataset.date);
+    });
+
+    els.tabs.forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.mode = b.dataset.mode;
+        if (state.mode === 'today') {
+          state.selected = today;
+          state.year = t.getFullYear();
+          state.month = t.getMonth();
+        }
+        render();
+      });
+    });
+
+    els.cards.addEventListener('click', onCardsClick);
+    els.cards.addEventListener('change', onCardsChange);
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.pf-handoff')) closeAiMenus();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAiMenus();
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.classList.contains('ai-choice')) {
+        e.preventDefault();
+        var items = Array.prototype.slice.call(e.target.parentElement.querySelectorAll('.ai-choice'));
+        var i = items.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
+        items[(i + items.length) % items.length].focus();
+      }
+    });
+
+    render();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})(window.SNSBoard = window.SNSBoard || {});

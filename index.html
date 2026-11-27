@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SNS予約ボード</title>
+  <meta name="description" content="SNS投稿の予約状況を月間カレンダーで管理するアプリ">
+
+  <!-- PWA（パスはすべて相対指定。GitHub Pages のサブディレクトリでも動くように） -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1a19" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+
+  <!-- iPhone「ホーム画面に追加」用 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SNS予約">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>SNS予約ボード</h1>
+    <div class="header-actions">
+      <button type="button" id="open-settings" class="btn">設定</button>
+      <button type="button" id="open-backup" class="btn">バックアップ</button>
+      <button type="button" id="new-post" class="btn btn-primary">＋ 新規投稿</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="cal-section" aria-labelledby="month-label">
+      <div class="cal-nav">
+        <button type="button" id="prev-month" class="btn btn-icon" aria-label="前の月">‹</button>
+        <h2 id="month-label" class="month-label"></h2>
+        <button type="button" id="next-month" class="btn btn-icon" aria-label="次の月">›</button>
+        <button type="button" id="go-today" class="btn btn-small">今日</button>
+      </div>
+      <div id="calendar"></div>
+      <p class="cal-legend"><span class="cal-warn">!</span> 未予約のSNSがある投稿</p>
+    </section>
+
+    <section class="list-section" aria-labelledby="list-heading">
+      <div class="view-tabs" role="tablist" aria-label="表示の切り替え">
+        <button type="button" class="view-tab" role="tab" data-mode="day">選択した日</button>
+        <button type="button" class="view-tab" role="tab" data-mode="today">今日</button>
+        <button type="button" class="view-tab" role="tab" data-mode="unreserved">未予約</button>
+        <button type="button" class="view-tab" role="tab" data-mode="upcoming">これから</button>
+      </div>
+      <h2 id="list-heading" class="list-heading"></h2>
+      <div id="cards" class="cards"></div>
+    </section>
+  </main>
+
+  <dialog id="post-dialog" aria-labelledby="post-dialog-title">
+    <form id="post-form" novalidate>
+      <h2 id="post-dialog-title">新規投稿</h2>
+      <input type="hidden" name="id">
+
+      <label class="field">
+        <span>タイトル</span>
+        <input type="text" name="title" autocomplete="off">
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>投稿日</span>
+          <input type="date" name="date" required>
+        </label>
+        <label class="field">
+          <span>時刻</span>
+          <input type="time" name="time">
+        </label>
+      </div>
+
+      <label class="field">
+        <span>本文 <small id="f-body-count"></small></span>
+        <textarea name="body" rows="6"></textarea>
+      </label>
+
+      <fieldset class="field">
+        <legend>投稿先・予約状態・担当AI</legend>
+        <div id="f-platforms"></div>
+      </fieldset>
+
+      <div class="field-row">
+        <label class="field">
+          <span>メディア</span>
+          <select name="mediaType"></select>
+        </label>
+        <label class="field field-grow">
+          <span>メディアメモ</span>
+          <input type="text" name="mediaMemo" autocomplete="off">
+        </label>
+      </div>
+
+      <label class="field">
+        <span>ハッシュタグ</span>
+        <input type="text" name="hashtags" autocomplete="off" placeholder="#ねこ #シニア猫">
+      </label>
+
+      <label class="field field-check">
+        <input type="checkbox" name="keepBodyAsIs">
+        <span>本文を変更せずそのまま予約</span>
+      </label>
+
+      <label class="field">
+        <span>補足</span>
+        <textarea name="notes" rows="2"></textarea>
+      </label>
+
+      <p class="form-error" role="alert"></p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-action="cancel">キャンセル</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-dialog-title">
+    <form id="settings-form" class="bk-body">
+      <h2 id="settings-dialog-title">設定</h2>
+      <section class="bk-section">
+        <h3>SNSごとの既定の担当AI</h3>
+        <p class="bk-hint">「AIに渡す」を開いたとき、ここで選んだAIが最初に選ばれた状態になります。投稿の編集画面で個別に担当AIを指定した場合は、そちらが優先されます。</p>
+        <div id="st-default-ai" class="st-list"></div>
+      </section>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-action="cancel">キャンセル</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="backup-dialog" aria-labelledby="backup-dialog-title">
+    <div class="bk-body">
+      <h2 id="backup-dialog-title">バックアップ</h2>
+      <p class="bk-note">投稿データはこのブラウザの中にだけ保存されています。定期的にファイルへ書き出しておくと、ブラウザのデータが消えたときや別の端末に移すときに戻せます。</p>
+
+      <section class="bk-section">
+        <h3>書き出す</h3>
+        <p class="bk-hint">すべての投稿と、SNSごとの既定AI設定を JSON ファイルとして保存します。</p>
+        <button type="button" id="bk-export" class="btn btn-primary">バックアップを書き出す</button>
+        <p id="bk-last" class="bk-hint"></p>
+      </section>
+
+      <section class="bk-section">
+        <h3>読み込む</h3>
+        <p class="bk-hint">書き出したバックアップファイルを選んでください。</p>
+        <label class="btn bk-file-btn">
+          ファイルを選ぶ
+          <input type="file" id="bk-file" class="visually-hidden">
+        </label>
+        <div id="bk-preview" class="bk-preview" hidden>
+          <p class="bk-preview-text"></p>
+          <div class="bk-choices">
+            <button type="button" class="btn btn-primary" data-bk="merge">追加して読み込む</button>
+            <button type="button" class="btn btn-danger" data-bk="replace">すべて置き換える</button>
+            <button type="button" class="btn" data-bk="cancel-import">やめる</button>
+          </div>
+          <p class="bk-hint">「追加して読み込む」は今の投稿を残し、同じ投稿はファイルの内容で上書きします。</p>
+        </div>
+      </section>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-bk="close">閉じる</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/formatters.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/form.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# ローカル開発用の設定（公開しない）
+.claude/
+
+# OS・OneDrive が作るファイル
+desktop.ini
+Thumbs.db
+.DS_Store
+~$*
+
+# 手元に書き出したバックアップを誤って公開しないように
+sns-board-backup-*.json

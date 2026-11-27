@@ -1,0 +1,297 @@
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --text: #24221f;
+  --muted: #6f6a63;
+  --border: #dedad3;
+  --accent: #3f6f8f;
+  --accent-text: #ffffff;
+  --accent-soft: #e3edf3;
+  --warn: #c2412d;
+  --warn-soft: #fbe9e5;
+  --ok: #2f7d4f;
+  --ok-soft: #e4f2e9;
+  --done: #7a7670;
+  --sun: #c2412d;
+  --sat: #3f6f8f;
+  --radius: 10px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1a19;
+    --surface: #262422;
+    --text: #ece8e2;
+    --muted: #a39e96;
+    --border: #3d3a36;
+    --accent: #7fb0d0;
+    --accent-text: #10202b;
+    --accent-soft: #24343f;
+    --warn: #f08a75;
+    --warn-soft: #3e2621;
+    --ok: #7cc79a;
+    --ok-soft: #1f3327;
+    --done: #8f8a83;
+    --sun: #f08a75;
+    --sat: #7fb0d0;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  /* iPhone のノッチ・ホームバー（横向き・ホーム画面アプリ時） */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  -webkit-text-size-adjust: 100%;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---- ボタン ---- */
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible, .cal-cell:focus-visible, .view-tab:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.btn-small { padding: 3px 10px; font-size: 13px; }
+.btn-icon { padding: 2px 12px; font-size: 20px; line-height: 1.2; }
+.btn-danger { color: var(--warn); }
+
+/* ---- レイアウト ---- */
+.app-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  max-width: 1100px; margin: 0 auto; padding: 16px;
+}
+.app-header h1 { margin: 0; font-size: 20px; }
+.app-main { max-width: 1100px; margin: 0 auto; padding: 0 16px calc(48px + env(safe-area-inset-bottom)); }
+
+/* ---- カレンダー ---- */
+.cal-section {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px;
+}
+.cal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.month-label { margin: 0; font-size: 18px; min-width: 8em; text-align: center; }
+#go-today { margin-left: auto; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-head { text-align: center; font-size: 12px; color: var(--muted); padding: 2px 0; }
+.cal-head.wd-0 { color: var(--sun); }
+.cal-head.wd-6 { color: var(--sat); }
+
+.cal-cell {
+  position: relative;
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+  min-height: 96px; min-width: 0;
+  padding: 4px; text-align: left;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); cursor: pointer;
+  font-size: 12px; line-height: 1.35;
+}
+.cal-cell:hover { border-color: var(--accent); }
+.cal-cell.other-month { opacity: .45; }
+.cal-cell.is-today .cal-day {
+  background: var(--accent); color: var(--accent-text); border-radius: 999px;
+  min-width: 1.7em; text-align: center;
+}
+.cal-cell.is-selected { border: 2px solid var(--accent); background: var(--accent-soft); padding: 3px; }
+.cal-day { align-self: flex-start; font-weight: 600; padding: 0 4px; }
+.cal-cell.wd-0 .cal-day { color: var(--sun); }
+.cal-cell.wd-6 .cal-day { color: var(--sat); }
+.cal-cell.is-today .cal-day { color: var(--accent-text); }
+
+.cal-count { display: none; }
+
+.cal-post {
+  display: block; min-width: 0;
+  border-left: 3px solid var(--ok); padding-left: 4px;
+}
+.cal-post.has-unreserved { border-left-color: var(--warn); }
+.cal-title {
+  display: block; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-sns { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-sns.st-reserved { color: var(--ok); }
+.cal-sns.st-unreserved { color: var(--warn); font-weight: 600; }
+.cal-more { color: var(--muted); }
+.cal-warn {
+  display: inline-block; min-width: 1.3em; margin-right: 3px;
+  background: var(--warn); color: #fff; border-radius: 999px;
+  text-align: center; font-size: 11px; font-weight: 700; line-height: 1.3em;
+}
+.cal-legend { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+/* ---- 表示切り替え ---- */
+.list-section { margin-top: 16px; }
+.view-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.view-tab {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 999px;
+  padding: 4px 14px; cursor: pointer;
+}
+.view-tab.is-active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.list-heading { font-size: 17px; margin: 14px 0 8px; }
+
+/* ---- 投稿カード ---- */
+.cards { display: grid; gap: 12px; }
+.empty { color: var(--muted); padding: 16px; text-align: center; background: var(--surface); border-radius: var(--radius); border: 1px dashed var(--border); }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; border-left: 4px solid var(--ok);
+}
+.card.has-unreserved { border-left-color: var(--warn); }
+.card-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; }
+.card-when { grid-column: 1; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.card-date { font-weight: 600; color: var(--text); }
+.card-title { grid-column: 1; margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.card-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+.card-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0; }
+.card-body.is-empty { color: var(--muted); }
+.card-meta { margin: 0 0 10px; display: grid; gap: 2px; font-size: 13px; }
+.card-meta div { display: flex; gap: 8px; }
+.card-meta dt { color: var(--muted); flex: 0 0 7em; }
+.card-meta dd { margin: 0; overflow-wrap: anywhere; }
+
+.tag { font-size: 11px; padding: 0 8px; border-radius: 999px; }
+.tag-warn { background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+
+.pf-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.pf-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.pf-row:last-child { border-bottom: 0; }
+.pf-row.is-empty { color: var(--muted); }
+.pf-name { font-weight: 600; min-width: 6.5em; }
+.pf-status select {
+  border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; background: var(--surface);
+}
+.pf-row.st-unreserved .pf-status select { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); font-weight: 600; }
+.pf-row.st-reserved .pf-status select { background: var(--ok-soft); color: var(--ok); }
+.pf-row.st-posted .pf-status select { color: var(--done); }
+.pf-ai { font-size: 13px; color: var(--muted); }
+.pf-handoff { position: relative; margin-left: auto; }
+
+.ai-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 10;
+  display: flex; flex-direction: column; min-width: 10em;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.15); padding: 4px;
+}
+.ai-menu[hidden] { display: none; }
+.ai-choice {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  border: 0; background: transparent; text-align: left; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+}
+.ai-choice:hover { background: var(--accent-soft); }
+.ai-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ai-choice.is-preselected { background: var(--accent-soft); font-weight: 600; }
+.ai-assigned { font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0 6px; }
+
+/* ---- フォーム ---- */
+dialog {
+  width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); padding: 0;
+}
+dialog::backdrop { background: rgba(0,0,0,.4); }
+#post-form { padding: 16px 18px; }
+#post-form h2 { margin: 0 0 12px; font-size: 18px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; border: 0; padding: 0; min-width: 0; }
+.field > span, .field legend { font-size: 13px; color: var(--muted); }
+.field input[type="text"], .field input[type="date"], .field input[type="time"], .field select, .field textarea {
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; background: var(--bg); width: 100%;
+}
+.field textarea { resize: vertical; }
+.field-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.field-row .field { flex: 1 1 140px; }
+.field-row .field-grow { flex: 3 1 200px; }
+.field-check { flex-direction: row; align-items: center; gap: 8px; }
+.field-check > span { color: var(--text); font-size: 15px; }
+
+.pf-field { display: grid; grid-template-columns: 8em 1fr 1fr; gap: 8px; align-items: center; padding: 4px 0; }
+.pf-field.is-off select { opacity: .45; }
+.pf-use { display: flex; align-items: center; gap: 6px; }
+.pf-field select { border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; background: var(--bg); width: 100%; }
+
+.form-error { color: var(--warn); min-height: 1.4em; margin: 0 0 8px; font-weight: 600; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---- バックアップ ---- */
+.header-actions { display: flex; gap: 8px; }
+.bk-body { padding: 16px 18px; }
+.bk-body h2 { margin: 0 0 8px; font-size: 18px; }
+.bk-note { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.bk-section { border-top: 1px solid var(--border); padding: 12px 0; }
+.bk-section h3 { margin: 0 0 4px; font-size: 15px; }
+.bk-hint { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
+.bk-preview { margin-top: 10px; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px; }
+.bk-preview[hidden] { display: none; }
+.bk-preview-text { margin: 0 0 8px; overflow-wrap: anywhere; white-space: pre-line; }
+.bk-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.bk-file-btn { display: inline-block; position: relative; }
+.bk-file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bk-body .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+
+/* ---- 設定 ---- */
+.st-list { display: grid; gap: 8px; }
+.st-row { display: grid; grid-template-columns: 8em 1fr; gap: 8px; align-items: center; }
+.st-sns { font-weight: 600; }
+.st-row select {
+  min-height: 44px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;
+  background: var(--bg); width: 100%;
+}
+
+/* ---- トースト ---- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+  background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 999px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  max-width: calc(100vw - 32px); text-align: center; z-index: 100;
+}
+.toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
+.toast-ok { background: var(--ok); color: #fff; }
+.toast-error { background: var(--warn); color: #fff; }
+
+/* ---- スマホ ---- */
+@media (max-width: 640px) {
+  /* iPhone の Safari は 16px 未満の入力欄をタップすると画面を拡大してしまうため */
+  input, select, textarea { font-size: 16px; }
+  .app-header { padding: 12px 16px; }
+  .app-header h1 { font-size: 17px; }
+  .cal-section { padding: 8px; }
+  .cal-cell { min-height: 58px; padding: 3px 2px; font-size: 10px; }
+  .cal-cell.is-selected { padding: 2px 1px; }
+  .cal-day { padding: 0 2px; }
+  .cal-sns, .cal-more { display: none; }
+  .cal-post { border-left-width: 2px; padding-left: 2px; }
+  .cal-title { font-weight: 500; }
+  .cal-warn { min-width: 1.2em; font-size: 9px; margin-right: 1px; }
+  .card { padding: 12px; }
+  .card-head { grid-template-columns: 1fr; }
+  .card-actions { grid-column: 1; grid-row: auto; margin-top: 6px; }
+  .pf-field { grid-template-columns: 1fr 1fr; }
+  .pf-use { grid-column: 1 / -1; }
+}
