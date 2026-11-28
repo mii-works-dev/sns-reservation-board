@@ -5,6 +5,7 @@
  * {
  *   id: 'p_xxx',
  *   title: 'シニアねこ記事',
+ *   category: 'senior-neko',     // config.js の CATEGORY_LIST の id（空 = 未設定）
  *   date: '2026-11-29',          // 投稿日（YYYY-MM-DD）
  *   time: '19:00',               // 投稿時刻（空なら時刻未定）
  *   body: '本文',
@@ -13,7 +14,7 @@
  *   keepBodyAsIs: true,          // 本文を変更せずそのまま予約
  *   notes: '補足',
  *   platforms: [                 // SNSごとの予約状態
- *     { sns: 'x', status: 'reserved', aiId: '' },     // aiId 空 = SNSの既定担当AI
+ *     { sns: 'x', status: 'reserved', aiId: '' },     // aiId 空 = SNSの既定担当（aiId は担当者id。'mii' など本人も可）
  *     { sns: 'bluesky', status: 'unreserved', aiId: 'ren' }
  *   ],
  *   createdAt: ISO文字列, updatedAt: ISO文字列
@@ -32,6 +33,7 @@
     return {
       id: p.id || App.util.uid(),
       title: String(p.title || ''),
+      category: String(p.category || ''), // config.js の CATEGORY_LIST の id（以前のデータは空 = 未設定）
       date: String(p.date || App.util.todayKey()),
       time: String(p.time || ''),
       body: String(p.body || ''),

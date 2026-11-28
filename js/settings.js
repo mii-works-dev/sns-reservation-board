@@ -1,6 +1,6 @@
 /*
- * 設定画面（SNSごとの既定の担当AI）
- * SNS と AI の一覧は config.js の SNS_LIST / AI_AGENTS から作るので、
+ * 設定画面（SNSごとの既定の担当）
+ * SNS と担当者の一覧は config.js の SNS_LIST / ASSIGNEES から作るので、
  * どちらを追加しても自動で選択肢に出ます。
  */
 (function (App) {
@@ -13,8 +13,9 @@
     var wrap = document.getElementById('st-default-ai');
     wrap.innerHTML = App.SNS_LIST.map(function (s) {
       var current = App.settings.getDefaultAiId(s.id);
-      var options = '<option value="">未設定</option>' + App.AI_AGENTS.map(function (a) {
-        return '<option value="' + U.esc(a.id) + '"' + (a.id === current ? ' selected' : '') + '>' + U.esc(a.name) + '</option>';
+      var options = '<option value="">未設定</option>' + App.ASSIGNEES.map(function (a) {
+        return '<option value="' + U.esc(a.id) + '"' + (a.id === current ? ' selected' : '') + '>' +
+          U.esc(a.name) + (App.isAi(a) ? '' : '（本人）') + '</option>';
       }).join('');
       return (
         '<label class="st-row">' +

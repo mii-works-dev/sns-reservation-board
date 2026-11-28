@@ -1,7 +1,7 @@
 /*
  * 「AIに渡す」コピー形式
  *
- * App.formatters にキーを追加すると、config.js の AI_AGENTS の formatter で選べます。
+ * App.formatters にキーを追加すると、config.js の ASSIGNEES（type: 'ai'）の formatter で選べます。
  * 各 formatter は ctx（下記 buildHandoffContext の戻り値）を受け取り、文字列を返します。
  */
 (function (App) {
@@ -10,6 +10,22 @@
   function orNone(s) {
     s = String(s || '').trim();
     return s ? s : 'なし';
+  }
+
+  /*
+   * ハッシュタグ欄の表示
+   * 本文はそのままコピーし、ハッシュタグは情報として示すだけ。
+   * 本文内にすでにあるタグには「本文への追加は不要」と添えて、二重に付けられないようにする。
+   */
+  function hashtagsText(post) {
+    var field = String(post.hashtags || '').trim();
+    if (!field) return 'なし';
+    var tags = App.extractHashtags(field);
+    var inBody = App.extractHashtags(post.body);
+    var dup = tags.filter(function (t) { return inBody.indexOf(t) >= 0; });
+    if (!dup.length) return field;
+    if (dup.length === tags.length) return field + '\n（すべて本文内に記載済みのため、本文への追加は不要）';
+    return field + '\n（' + dup.join(' ') + ' は本文内に記載済みのため、本文への追加は不要）';
   }
 
   App.buildHandoffContext = function (post, snsId, agent) {
@@ -24,6 +40,7 @@
       mediaLabel: App.media(post.media.type).label,
       mediaMemo: post.media.memo,
       hashtags: post.hashtags,
+      hashtagsText: hashtagsText(post),
       keepBodyAsIs: post.keepBodyAsIs,
       notes: post.notes,
     };
@@ -49,7 +66,7 @@
         'メディアメモ：',
         orNone(ctx.mediaMemo),
         'ハッシュタグ：',
-        orNone(ctx.hashtags),
+        ctx.hashtagsText,
         '本文を変更せずそのまま予約：',
         ctx.keepBodyAsIs ? 'はい' : 'いいえ',
         '補足：',

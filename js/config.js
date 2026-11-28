@@ -1,7 +1,7 @@
 /*
  * 設定ファイル
- * SNS・予約状態・メディア種別・担当AIの定義はすべてここにまとめています。
- * AIやSNSを追加したいときは、このファイルに1行足すだけで画面に反映されます。
+ * SNS・予約状態・メディア種別・カテゴリ・担当者（AI／本人）の定義はすべてここにまとめています。
+ * 担当者・SNS・カテゴリを追加したいときは、このファイルに1行足すだけで画面に反映されます。
  */
 (function (App) {
   'use strict';
@@ -29,20 +29,44 @@
   ];
 
   /*
-   * 担当AI
+   * カテゴリ
+   * id は保存データに使うので、一度決めたら変えないでください（表示名は変えてもOK）。
+   * カテゴリ未設定の投稿（以前のデータ）は「未設定」として扱います。
+   */
+  App.CATEGORY_LIST = [
+    { id: 'atelier-mii', name: 'atelier mii' },
+    { id: 'senior-neko', name: 'シニアねこと、ゆっくり。' },
+    { id: 'uchinoko', name: 'うちの子ジャーナル' },
+    { id: 'neko-aruaru', name: '猫あるある' },
+    { id: 'daily', name: '日常' },
+    { id: 'other', name: 'その他' },
+  ];
+
+  /*
+   * 担当者
    * - id        : 保存データに使う識別子（変更しない）
    * - name      : 表示名
-   * - formatter : コピー形式。js/formatters.js の App.formatters のキー、
+   * - type      : 'ai'    = AI。「AIに渡す」のコピー先になる
+   *               'human' = 本人が手動で投稿・予約する担当者。「AIに渡す」の対象にしない
+   * - formatter : （AIのみ）コピー形式。js/formatters.js の App.formatters のキー、
    *               または (ctx) => string の関数を直接指定できます。
-   * - copiedMessage : コピー完了時のメッセージ（省略時は共通メッセージ）
+   * - copiedMessage : （AIのみ）コピー完了時のメッセージ（省略時は共通メッセージ）
    *
    * 「蓮に持っていく準備ができました」は蓮を選んだときだけ表示する仕様です。
    */
-  App.AI_AGENTS = [
-    { id: 'ren', name: '蓮', formatter: 'standard', copiedMessage: '蓮に持っていく準備ができました' },
-    { id: 'myu', name: 'みゅー', formatter: 'standard' },
-    { id: 'ruka', name: 'ルカ', formatter: 'standard' },
+  App.ASSIGNEES = [
+    { id: 'ren', name: '蓮', type: 'ai', formatter: 'standard', copiedMessage: '蓮に持っていく準備ができました' },
+    { id: 'myu', name: 'みゅー', type: 'ai', formatter: 'standard' },
+    { id: 'ruka', name: 'ルカ', type: 'ai', formatter: 'standard' },
+    { id: 'mii', name: 'みい', type: 'human' },
   ];
+
+  // 「AIに渡す」のコピー先になる担当者（type: 'ai' のみ）
+  App.AI_AGENTS = App.ASSIGNEES.filter(function (a) { return a.type === 'ai'; });
+
+  App.isAi = function (assignee) {
+    return !!assignee && assignee.type === 'ai';
+  };
 
   // SNSごとの既定の担当AIの初期値。
   // 画面の「設定」で変更した内容はブラウザに保存され、そちらが優先されます。

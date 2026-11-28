@@ -36,7 +36,8 @@
     var statusOptions = App.STATUS_LIST.map(function (s) {
       return '<option value="' + s.id + '"' + (s.id === pl.status ? ' selected' : '') + '>' + U.esc(s.label) + '</option>';
     }).join('');
-    var isUnres = pl.status === 'unreserved';
+    // 「AIに渡す」は未予約のときだけ。担当が本人（みい）のSNSは対象外。
+    var canHandoff = pl.status === 'unreserved' && !(assigned && !App.isAi(assigned));
     return (
       '<li class="pf-row st-' + U.esc(pl.status) + '">' +
       '<span class="pf-name">' + U.esc(App.sns(pl.sns).name) + '</span>' +
@@ -44,7 +45,7 @@
       '<select data-action="status" data-id="' + U.esc(post.id) + '" data-sns="' + U.esc(pl.sns) + '">' +
       statusOptions + '</select></label>' +
       '<span class="pf-ai">' + (assigned ? '担当：' + U.esc(assigned.name) + '（' + assignedLabel(pl) + '）' : '担当：未設定') + '</span>' +
-      (isUnres
+      (canHandoff
         ? '<span class="pf-handoff"><button type="button" class="btn btn-small" data-action="toggle-ai" aria-haspopup="menu" aria-expanded="false">AIに渡す</button>' +
           renderAiMenu(post, pl) + '</span>'
         : '') +
@@ -56,6 +57,7 @@
     var today = U.todayKey();
     var overdue = post.date < today && App.hasUnreserved(post);
     var media = App.media(post.media.type);
+    var cat = App.category(post.category);
     return (
       '<article class="card' + (App.hasUnreserved(post) ? ' has-unreserved' : '') + '" data-post-id="' + U.esc(post.id) + '">' +
       '<header class="card-head">' +
@@ -63,10 +65,12 @@
       (opt.showDate ? '<span class="card-date">' + U.esc(U.formatDateShort(post.date)) + '</span>' : '') +
       '<span class="card-time">' + U.esc(post.time || '時刻未定') + '</span>' +
       (overdue ? '<span class="tag tag-warn">予約漏れ</span>' : '') +
+      (cat ? '<span class="tag tag-cat">' + U.esc(cat.name) + '</span>' : '') +
       '</div>' +
       '<h3 class="card-title">' + U.esc(post.title || '（無題）') + '</h3>' +
       '<div class="card-actions">' +
       '<button type="button" class="btn btn-small" data-action="edit" data-id="' + U.esc(post.id) + '">編集</button>' +
+      '<button type="button" class="btn btn-small" data-action="duplicate" data-id="' + U.esc(post.id) + '">複製</button>' +
       '<button type="button" class="btn btn-small btn-danger" data-action="delete" data-id="' + U.esc(post.id) + '">削除</button>' +
       '</div>' +
       '</header>' +

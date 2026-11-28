@@ -1,15 +1,26 @@
-/* 投稿の新規登録・編集フォーム */
+/* 投稿の新規登録・編集・複製フォーム */
 (function (App) {
   'use strict';
 
   var U = App.util;
   var dialog, form, onSaved;
 
-  function aiOptions(sns, selected) {
+  /*
+   * 本文からの自動入力
+   * - titleAuto / tagsAuto が true の間は、本文を変更するたびにタイトル・ハッシュタグ欄を更新する
+   * - フォームを開いた時点で欄が空なら true
+   * - ユーザーが欄を手で編集したら false（以後は上書きしない）
+   *   ただし手で空にした場合は、上書きするものが無いので再び自動入力に戻す
+   */
+  var titleAuto = false;
+  var tagsAuto = false;
+
+  function assigneeOptions(sns, selected) {
     var def = App.defaultAgentForSns(sns);
     var html = '<option value="">' + (def ? 'SNSの既定（' + U.esc(def.name) + '）' : '未設定') + '</option>';
-    App.AI_AGENTS.forEach(function (a) {
-      html += '<option value="' + U.esc(a.id) + '"' + (a.id === selected ? ' selected' : '') + '>' + U.esc(a.name) + '</option>';
+    App.ASSIGNEES.forEach(function (a) {
+      html += '<option value="' + U.esc(a.id) + '"' + (a.id === selected ? ' selected' : '') + '>' +
+        U.esc(a.name) + (App.isAi(a) ? '' : '（本人）') + '</option>';
     });
     return html;
   }
@@ -18,6 +29,18 @@
     return App.STATUS_LIST.map(function (s) {
       return '<option value="' + s.id + '"' + (s.id === selected ? ' selected' : '') + '>' + U.esc(s.label) + '</option>';
     }).join('');
+  }
+
+  function categoryOptions(selected) {
+    var html = '<option value="">未設定</option>';
+    App.CATEGORY_LIST.forEach(function (c) {
+      html += '<option value="' + U.esc(c.id) + '"' + (c.id === selected ? ' selected' : '') + '>' + U.esc(c.name) + '</option>';
+    });
+    // config から消えたカテゴリの投稿を編集しても、値を失わないように残す
+    if (selected && !App.category(selected)) {
+      html += '<option value="' + U.esc(selected) + '" selected>' + U.esc(selected) + '</option>';
+    }
+    return html;
   }
 
   function renderPlatformFields(post) {
@@ -30,16 +53,29 @@
         '<label class="pf-use"><input type="checkbox" name="use-' + U.esc(s.id) + '"' + (on ? ' checked' : '') + '> ' + U.esc(s.name) + '</label>' +
         '<label><span class="visually-hidden">' + U.esc(s.name) + 'の予約状態</span>' +
         '<select name="status-' + U.esc(s.id) + '"' + (on ? '' : ' disabled') + '>' + statusOptions(pl ? pl.status : 'unreserved') + '</select></label>' +
-        '<label><span class="visually-hidden">' + U.esc(s.name) + 'の担当AI</span>' +
-        '<select name="ai-' + U.esc(s.id) + '"' + (on ? '' : ' disabled') + '>' + aiOptions(s.id, pl ? pl.aiId : '') + '</select></label>' +
+        '<label><span class="visually-hidden">' + U.esc(s.name) + 'の担当</span>' +
+        '<select name="ai-' + U.esc(s.id) + '"' + (on ? '' : ' disabled') + '>' + assigneeOptions(s.id, pl ? pl.aiId : '') + '</select></label>' +
         '</div>'
       );
     }).join('');
   }
 
+  function updateHints() {
+    form.querySelector('#f-title-hint').hidden = !(titleAuto && form.elements.title.value);
+    form.querySelector('#f-tags-hint').hidden = !(tagsAuto && form.elements.hashtags.value);
+  }
+
+  function autoFillFromBody() {
+    var body = form.elements.body.value;
+    if (titleAuto) form.elements.title.value = App.firstLine(body);
+    if (tagsAuto) form.elements.hashtags.value = App.extractHashtags(body).join(' ');
+    updateHints();
+  }
+
   function fill(post) {
     form.elements.id.value = post.id || '';
     form.elements.title.value = post.title;
+    form.elements.category.innerHTML = categoryOptions(post.category || '');
     form.elements.date.value = post.date;
     form.elements.time.value = post.time;
     form.elements.body.value = post.body;
@@ -50,8 +86,11 @@
     form.elements.hashtags.value = post.hashtags;
     form.elements.keepBodyAsIs.checked = post.keepBodyAsIs;
     form.elements.notes.value = post.notes;
+    titleAuto = !post.title.trim();
+    tagsAuto = !post.hashtags.trim();
     renderPlatformFields(post);
     updateCount();
+    updateHints();
     form.querySelector('.form-error').textContent = '';
   }
 
@@ -68,6 +107,7 @@
       id: f.id.value || undefined,
       createdAt: existing ? existing.createdAt : undefined,
       title: f.title.value.trim(),
+      category: f.category.value,
       date: f.date.value,
       time: f.time.value,
       body: f.body.value,
@@ -90,14 +130,32 @@
     form.querySelector('#f-body-count').textContent = form.elements.body.value.length + '文字';
   }
 
+  function open(heading, post, focusName) {
+    document.getElementById('post-dialog-title').textContent = heading;
+    fill(post);
+    dialog.showModal();
+    if (focusName) form.elements[focusName].focus();
+  }
+
   App.form = {
     init: function (savedCallback) {
       dialog = document.getElementById('post-dialog');
       form = document.getElementById('post-form');
       onSaved = savedCallback;
 
+      // input は入力・貼り付け・削除のすべてで発生する
       form.addEventListener('input', function (e) {
-        if (e.target.name === 'body') updateCount();
+        var name = e.target.name;
+        if (name === 'body') {
+          updateCount();
+          autoFillFromBody();
+        } else if (name === 'title') {
+          titleAuto = !e.target.value.trim();
+          updateHints();
+        } else if (name === 'hashtags') {
+          tagsAuto = !e.target.value.trim();
+          updateHints();
+        }
       });
       form.addEventListener('change', function (e) {
         var m = /^use-(.+)$/.exec(e.target.name || '');
@@ -123,21 +181,31 @@
       });
     },
     openNew: function (date) {
-      document.getElementById('post-dialog-title').textContent = '新規投稿';
-      fill({
-        id: '', title: '', date: date || U.todayKey(), time: '19:00', body: '', hashtags: '',
+      open('新規投稿', {
+        id: '', title: '', category: '', date: date || U.todayKey(), time: '19:00', body: '', hashtags: '',
         media: { type: 'none', memo: '' }, keepBodyAsIs: true, notes: '',
         platforms: App.SNS_LIST.slice(0, 3).map(function (s) { return { sns: s.id, status: 'unreserved', aiId: '' }; }),
-      });
-      dialog.showModal();
-      form.elements.title.focus();
+      }, 'title');
     },
     openEdit: function (id) {
       var post = App.store.get(id);
       if (!post) return;
-      document.getElementById('post-dialog-title').textContent = '投稿を編集';
-      fill(post);
-      dialog.showModal();
+      open('投稿を編集', post);
+    },
+    /*
+     * 複製：元の投稿の内容を引き継いだ「新しい投稿」としてフォームを開く。
+     * 保存するまで何も作られず、元の投稿は変更されない。
+     * 新しい投稿なので、SNSごとの予約状態はすべて「未予約」に戻す（担当の指定は引き継ぐ）。
+     */
+    openDuplicate: function (id) {
+      var src = App.store.get(id);
+      if (!src) return;
+      var copy = JSON.parse(JSON.stringify(src));
+      copy.id = '';
+      delete copy.createdAt;
+      delete copy.updatedAt;
+      copy.platforms.forEach(function (pl) { pl.status = 'unreserved'; });
+      open('投稿を複製', copy, 'date');
     },
   };
 })(window.SNSBoard = window.SNSBoard || {});

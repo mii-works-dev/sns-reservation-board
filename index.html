@@ -61,8 +61,13 @@
       <input type="hidden" name="id">
 
       <label class="field">
-        <span>タイトル</span>
+        <span>タイトル <small class="auto-hint" id="f-title-hint" hidden>本文の1行目から自動入力</small></span>
         <input type="text" name="title" autocomplete="off">
+      </label>
+
+      <label class="field">
+        <span>カテゴリ</span>
+        <select name="category"></select>
       </label>
 
       <div class="field-row">
@@ -82,7 +87,7 @@
       </label>
 
       <fieldset class="field">
-        <legend>投稿先・予約状態・担当AI</legend>
+        <legend>投稿先・予約状態・担当</legend>
         <div id="f-platforms"></div>
       </fieldset>
 
@@ -98,8 +103,9 @@
       </div>
 
       <label class="field">
-        <span>ハッシュタグ</span>
+        <span>ハッシュタグ <small class="auto-hint" id="f-tags-hint" hidden>本文から自動入力</small></span>
         <input type="text" name="hashtags" autocomplete="off" placeholder="#ねこ #シニア猫">
+        <small class="field-note">本文に書いたハッシュタグは自動で入ります。本文に追加されることはありません。</small>
       </label>
 
       <label class="field field-check">
@@ -125,8 +131,8 @@
     <form id="settings-form" class="bk-body">
       <h2 id="settings-dialog-title">設定</h2>
       <section class="bk-section">
-        <h3>SNSごとの既定の担当AI</h3>
-        <p class="bk-hint">「AIに渡す」を開いたとき、ここで選んだAIが最初に選ばれた状態になります。投稿の編集画面で個別に担当AIを指定した場合は、そちらが優先されます。</p>
+        <h3>SNSごとの既定の担当</h3>
+        <p class="bk-hint">「AIに渡す」を開いたとき、ここで選んだAIが最初に選ばれた状態になります。「みい（本人）」を選んだSNSは自分で投稿・予約する扱いになり、「AIに渡す」は表示されません。投稿の編集画面で個別に担当を指定した場合は、そちらが優先されます。</p>
         <div id="st-default-ai" class="st-list"></div>
       </section>
       <div class="dialog-actions">

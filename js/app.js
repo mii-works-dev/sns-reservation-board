@@ -113,7 +113,7 @@
   async function handoff(postId, snsId, agentId) {
     var post = App.store.get(postId);
     var agent = App.agent(agentId);
-    if (!post || !agent) return;
+    if (!post || !App.isAi(agent)) return; // 本人（みい）など AI 以外には渡さない
     var text = App.buildHandoffText(post, snsId, agent);
     var ok = await U.copyText(text);
     closeAiMenus();
@@ -127,6 +127,8 @@
     var action = btn.dataset.action;
     if (action === 'edit') {
       App.form.openEdit(btn.dataset.id);
+    } else if (action === 'duplicate') {
+      App.form.openDuplicate(btn.dataset.id);
     } else if (action === 'delete') {
       var p = App.store.get(btn.dataset.id);
       if (p && confirm('「' + (p.title || '（無題）') + '」を削除しますか？\nこの操作は取り消せません。')) {

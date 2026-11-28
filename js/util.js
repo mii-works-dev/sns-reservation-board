@@ -101,7 +101,39 @@
   App.media = function (id) {
     return findById(App.MEDIA_TYPES, id) || App.MEDIA_TYPES[0];
   };
+  // 担当者（AI・本人の両方）を id で取得
   App.agent = function (id) {
-    return findById(App.AI_AGENTS, id);
+    return findById(App.ASSIGNEES, id);
+  };
+  App.category = function (id) {
+    return findById(App.CATEGORY_LIST, id);
+  };
+
+  // 本文の最初の空でない1行（タイトルの自動入力用）
+  App.firstLine = function (text) {
+    var lines = String(text || '').split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var s = lines[i].trim();
+      if (s) return s;
+    }
+    return '';
+  };
+
+  /*
+   * 本文中のハッシュタグを出現順・重複なしで取り出す（日本語対応）
+   * - 半角 # と全角 ＃ の両方を認識し、結果は半角 # にそろえる
+   * - URL の #（例 https://example.com/a#b）や数字だけのもの（#1）は除外
+   */
+  var HASHTAG_RE = /(^|[^\p{L}\p{N}\p{M}_&\/#＃])[#＃]([\p{L}\p{N}\p{M}_]+)/gu;
+  App.extractHashtags = function (text) {
+    var out = [];
+    var m;
+    HASHTAG_RE.lastIndex = 0;
+    while ((m = HASHTAG_RE.exec(String(text || ''))) !== null) {
+      var tag = '#' + m[2];
+      if (/^\p{N}+$/u.test(m[2])) continue;
+      if (out.indexOf(tag) < 0) out.push(tag);
+    }
+    return out;
   };
 })(window.SNSBoard = window.SNSBoard || {});
