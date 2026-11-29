@@ -80,9 +80,36 @@
     });
   }
 
+  // 今日が毎週のリマインダーの曜日（木曜など）なら、カレンダーの上にお知らせを出す
+  function renderTodayReminder() {
+    var list = App.remindersOn(U.todayKey());
+    els.todayReminder.textContent = list.map(function (r) { return r.todayMessage; }).join(' ／ ');
+    els.todayReminder.hidden = !list.length;
+  }
+
   function render() {
+    renderTodayReminder();
     renderCalendar();
     renderList();
+  }
+
+  /*
+   * 日付が変わったときの更新
+   * iPhoneのホーム画面アプリは閉じずに翌日もそのまま開かれることがあるので、
+   * 画面に戻ってきたときに「今日」を確認し直す（木曜のお知らせもここで切り替わる）。
+   */
+  function refreshToday() {
+    var nk = U.todayKey();
+    if (nk === today) return;
+    var wasOnToday = state.selected === today;
+    today = nk;
+    t = U.parseDateKey(today);
+    if (wasOnToday) {
+      state.selected = today;
+      state.year = t.getFullYear();
+      state.month = t.getMonth();
+    }
+    render();
   }
 
   function goMonth(delta) {
@@ -162,6 +189,7 @@
     els.cards = document.getElementById('cards');
     els.listHeading = document.getElementById('list-heading');
     els.toast = document.getElementById('toast');
+    els.todayReminder = document.getElementById('today-reminder');
     els.tabs = Array.prototype.slice.call(document.querySelectorAll('.view-tab'));
 
     App.store.load();
@@ -225,6 +253,11 @@
         items[(i + items.length) % items.length].focus();
       }
     });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') refreshToday();
+    });
+    window.addEventListener('pageshow', refreshToday);
 
     render();
   }

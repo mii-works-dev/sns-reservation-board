@@ -105,6 +105,12 @@
   App.agent = function (id) {
     return findById(App.ASSIGNEES, id);
   };
+  // その日に表示する毎週のリマインダー一覧
+  App.remindersOn = function (key) {
+    var wd = parseDateKey(key).getDay();
+    return (App.WEEKLY_REMINDERS || []).filter(function (r) { return r.weekday === wd; });
+  };
+
   App.category = function (id) {
     return findById(App.CATEGORY_LIST, id);
   };

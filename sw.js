@@ -2,7 +2,8 @@
  * Service Worker（オフライン対応）
  *
  * - 方針：ネット優先・失敗したらキャッシュ（network-first）
- *   オンラインなら常に最新のファイルを使い、取得したものをキャッシュに保存する。
+ *   オンラインなら常に最新のファイルを使い（ブラウザのHTTPキャッシュも通さない）、
+ *   取得したものをキャッシュに保存する。
  *   オフライン、または応答が遅いときはキャッシュから表示する。
  * - パスはすべてこのファイルの場所を基準にした相対指定。
  *   GitHub Pages の https://<user>.github.io/<repo>/ のようなサブディレクトリでも動く。
@@ -12,7 +13,7 @@
  */
 'use strict';
 
-var CACHE_VERSION = 'v3';
+var CACHE_VERSION = 'v4';
 var CACHE_PREFIX = 'sns-reservation-board-';
 var CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 var NETWORK_TIMEOUT_MS = 4000;
@@ -73,9 +74,21 @@ self.addEventListener('activate', function (event) {
   );
 });
 
+/*
+ * ブラウザのHTTPキャッシュを使わず、必ずサーバーに最新版を確認する（変更がなければ 304 で軽い）。
+ * これをしないと、更新直後に「新しいファイルと古いファイルが混ざった状態」になることがある。
+ */
+function freshRequest(request) {
+  if (request.mode === 'navigate') {
+    // ページ本体の Request は init 付きで作り直せないので、URL から作る
+    return new Request(request.url, { cache: 'no-cache', credentials: 'same-origin' });
+  }
+  return new Request(request, { cache: 'no-cache' });
+}
+
 function networkFirst(request, fallbackUrl) {
   return caches.open(CACHE_NAME).then(function (cache) {
-    var fromNetwork = fetch(request).then(function (res) {
+    var fromNetwork = fetch(freshRequest(request)).then(function (res) {
       if (res && res.ok && res.type === 'basic') cache.put(request, res.clone());
       return res;
     });

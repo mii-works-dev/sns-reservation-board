@@ -76,9 +76,11 @@
       '</header>' +
       (post.body ? '<p class="card-body">' + U.esc(post.body) + '</p>' : '<p class="card-body is-empty">本文なし</p>') +
       '<dl class="card-meta">' +
+      // 記事の作成状況（一覧だけで分かるよう、情報エリアの先頭に表示）
+      '<div class="meta-article"><dt>記事</dt><dd class="' + (post.articleDone ? 'is-done' : 'is-todo') + '">' +
+      (post.articleDone ? '作成済み' : '未作成') + '</dd></div>' +
       '<div><dt>メディア</dt><dd>' + U.esc(media.label) + (post.media.memo ? '：' + U.esc(post.media.memo) : '') + '</dd></div>' +
       (post.hashtags ? '<div><dt>ハッシュタグ</dt><dd>' + U.esc(post.hashtags) + '</dd></div>' : '') +
-      '<div><dt>記事作成済み</dt><dd>' + (post.articleDone ? 'はい' : 'いいえ') + '</dd></div>' +
       '<div><dt>本文そのまま</dt><dd>' + (post.keepBodyAsIs ? 'はい' : 'いいえ') + '</dd></div>' +
       (post.notes ? '<div><dt>補足</dt><dd>' + U.esc(post.notes) + '</dd></div>' : '') +
       '</dl>' +

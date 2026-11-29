@@ -32,6 +32,8 @@
   </header>
 
   <main class="app-main">
+    <div id="today-reminder" class="today-reminder" role="status" hidden></div>
+
     <section class="cal-section" aria-labelledby="month-label">
       <div class="cal-nav">
         <button type="button" id="prev-month" class="btn btn-icon" aria-label="前の月">‹</button>
@@ -40,7 +42,10 @@
         <button type="button" id="go-today" class="btn btn-small">今日</button>
       </div>
       <div id="calendar"></div>
-      <p class="cal-legend"><span class="cal-warn">!</span> 未予約のSNSがある投稿</p>
+      <p class="cal-legend">
+        <span><span class="cal-warn">!</span> 未予約のSNSがある投稿</span>
+        <span><span class="cal-reminder">記事公開</span> 毎週木曜（シニアねこと、ゆっくり。）</span>
+      </p>
     </section>
 
     <section class="list-section" aria-labelledby="list-heading">

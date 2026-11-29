@@ -64,14 +64,26 @@
       if (list.length) cls.push('has-posts');
       if (list.some(App.hasUnreserved)) cls.push('has-unreserved');
 
+      var reminders = App.remindersOn(key);
+      if (reminders.length) cls.push('has-reminder');
+
       var label = (d.getMonth() + 1) + '月' + d.getDate() + '日' +
+        reminders.map(function (r) { return ' ' + r.label; }).join('') +
         (list.length ? ' 投稿' + list.length + '件' : '') +
         (list.some(App.hasUnreserved) ? ' 未予約あり' : '');
+
+      // 日付と同じ行に、毎週のリマインダー（記事公開など）を控えめに表示
+      var reminderHtml = reminders.map(function (r) {
+        return '<span class="cal-reminder" title="' + U.esc(r.description || r.label) + '">' +
+          '<span class="rm-full">' + U.esc(r.label) + '</span>' +
+          '<span class="rm-short">' + U.esc(r.shortLabel || r.label) + '</span>' +
+          '</span>';
+      }).join('');
 
       html +=
         '<button type="button" class="' + cls.join(' ') + '" data-date="' + key + '" aria-label="' + label + '"' +
         (key === opt.selected ? ' aria-pressed="true"' : '') + '>' +
-        '<span class="cal-day">' + d.getDate() + '</span>' +
+        '<span class="cal-dayrow"><span class="cal-day">' + d.getDate() + '</span>' + reminderHtml + '</span>' +
         (list.length ? '<span class="cal-count">' + list.length + '</span>' : '') +
         list.slice(0, MAX_POSTS_PER_CELL).map(renderCalPost).join('') +
         (list.length > MAX_POSTS_PER_CELL
