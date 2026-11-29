@@ -36,8 +36,8 @@
     var statusOptions = App.STATUS_LIST.map(function (s) {
       return '<option value="' + s.id + '"' + (s.id === pl.status ? ' selected' : '') + '>' + U.esc(s.label) + '</option>';
     }).join('');
-    // 「AIに渡す」は未予約のときだけ。担当が本人（みい）のSNSは対象外。
-    var canHandoff = pl.status === 'unreserved' && !(assigned && !App.isAi(assigned));
+    // 「AIに渡す」は予約前（未予約・作成済み）のときだけ。担当が本人（みい）のSNSは対象外。
+    var canHandoff = App.isBeforeReserve(pl.status) && !(assigned && !App.isAi(assigned));
     return (
       '<li class="pf-row st-' + U.esc(pl.status) + '">' +
       '<span class="pf-name">' + U.esc(App.sns(pl.sns).name) + '</span>' +

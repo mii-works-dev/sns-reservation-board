@@ -50,7 +50,8 @@
         ? p.platforms.map(function (pl) {
             return {
               sns: String(pl.sns),
-              status: pl.status || 'unreserved',
+              // 状態（unreserved / drafted / reserved / posted）。不明な値・未指定は「未予約」
+              status: App.util.findById(App.STATUS_LIST, pl.status) ? pl.status : 'unreserved',
               aiId: pl.aiId || '',
             };
           })
@@ -300,9 +301,16 @@
     return App.agent(platform.aiId) || App.defaultAgentForSns(platform.sns) || null;
   };
 
+  // まだ予約していない状態か（未予約・作成済み）
+  App.isBeforeReserve = function (status) {
+    var s = App.util.findById(App.STATUS_LIST, status);
+    return !!(s && s.beforeReserve);
+  };
+
+  // 予約前（未予約・作成済み）のSNSが残っている投稿か
   App.hasUnreserved = function (post) {
     return post.platforms.some(function (pl) {
-      return pl.status === 'unreserved';
+      return App.isBeforeReserve(pl.status);
     });
   };
 })(window.SNSBoard = window.SNSBoard || {});

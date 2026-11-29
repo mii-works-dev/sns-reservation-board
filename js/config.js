@@ -14,9 +14,15 @@
     { id: 'threads', name: 'Threads' },
   ];
 
-  // SNSごとの予約状態
+  /*
+   * SNSごとの予約状態（未予約 → 作成済み → 予約済み → 投稿済み）
+   * - beforeReserve: true = まだ予約していない状態。「未予約」フィルター・未予約の印・「AIに渡す」の対象
+   * 「作成済み（drafted）」は、SNSに投稿する内容は完成しているが、まだ予約していない状態。
+   *   投稿全体の「記事作成済み（articleDone）」とは別のデータ。
+   */
   App.STATUS_LIST = [
-    { id: 'unreserved', label: '未予約', calLabel: '未予約' },
+    { id: 'unreserved', label: '未予約', calLabel: '未予約', beforeReserve: true },
+    { id: 'drafted', label: '作成済み', calLabel: '作成済み', beforeReserve: true },
     { id: 'reserved', label: '予約済み', calLabel: '✓' },
     { id: 'posted', label: '投稿済み', calLabel: '済' },
   ];
@@ -69,14 +75,20 @@
   };
 
   /*
-   * 記事公開の前日リマインダー（アプリ内表示のみ。通知・サーバーは使わない）
-   * 「記事作成済み」がオンの投稿について、予定日の daysBefore 日前に表示する。
-   * 記事作成済みの投稿がない週には何も出ない。投稿データから毎回計算するので保存もされない。
+   * Claudeへの記事公開依頼リマインダー（アプリ内表示のみ。通知・サーバーは使わない）
+   * 次の条件をすべて満たす投稿だけについて、予定日の daysBefore 日前（＝木曜）に表示する：
+   *   ・カテゴリが category（「シニアねこと、ゆっくり。」）
+   *   ・投稿日の曜日が weekday（金曜）
+   *   ・「記事作成済み」がオン
+   * 「記事作成済み」だけでは出ない（ほかのSNS投稿でも記事作成済みは使うため）。
+   * 投稿データから毎回計算するので保存もされない。
    * - label      : カレンダーのマスに出す文字（PC）
    * - shortLabel : スマホのマスに出す文字（狭いiPhoneでは2行に分ける）
    * - message    : その日にアプリを開いたとき・その日を選んだときのお知らせ
    */
   App.PUBLISH_REMINDER = {
+    category: 'senior-neko',
+    weekday: 5, // 0=日 1=月 2=火 3=水 4=木 5=金 6=土
     daysBefore: 1,
     label: 'Claudeに公開依頼',
     shortLabel: ['公開', '依頼'],

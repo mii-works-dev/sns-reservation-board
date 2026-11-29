@@ -29,10 +29,10 @@
       empty: '今日の投稿はありません',
     },
     unreserved: {
-      heading: function () { return '未予約のある投稿'; },
+      heading: function () { return '未予約・作成済み（予約前）のSNSがある投稿'; },
       filter: App.hasUnreserved,
       showDate: true,
-      empty: '未予約の投稿はありません',
+      empty: '予約前のSNSがある投稿はありません',
     },
     upcoming: {
       heading: function () { return 'これからの投稿'; },

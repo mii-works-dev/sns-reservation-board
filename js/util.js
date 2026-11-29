@@ -111,13 +111,22 @@
     return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
   };
 
+  // Claudeへの公開依頼の対象か（シニアねこ・金曜・記事作成済みの3つをすべて満たす投稿だけ）
+  App.needsPublishRequest = function (p) {
+    var R = App.PUBLISH_REMINDER;
+    return !!p &&
+      p.articleDone === true &&
+      p.category === R.category &&
+      parseDateKey(p.date).getDay() === R.weekday;
+  };
+
   /*
-   * その日が「公開前日」にあたる記事（＝記事作成済みで、予定日が daysBefore 日後の投稿）
-   * 例：金曜の記事 → 木曜に「Claudeに記事公開をお願いする」
+   * その日が「Claudeに記事公開をお願いする」日にあたる記事の一覧
+   * 例：12/4（金）・シニアねこと、ゆっくり。・記事作成済み → 12/3（木）に表示
    */
   App.publishRemindersOn = function (key, posts) {
     var target = App.util.addDays(key, App.PUBLISH_REMINDER.daysBefore);
-    return (posts || []).filter(function (p) { return p.articleDone === true && p.date === target; });
+    return (posts || []).filter(function (p) { return p.date === target && App.needsPublishRequest(p); });
   };
 
   App.category = function (id) {

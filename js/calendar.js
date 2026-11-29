@@ -33,7 +33,7 @@
         ? '<span class="cal-done"><span class="cd-l">作成</span><span class="cd-l">済み</span></span>'
         : '') +
       '<span class="cal-title">' +
-      (unres ? '<span class="cal-warn" aria-label="未予約あり">!</span>' : '') +
+      (unres ? '<span class="cal-warn" aria-label="予約前のSNSあり">!</span>' : '') +
       U.esc(p.title || '（無題）') +
       '</span>' +
       snsLines +
@@ -93,7 +93,7 @@
         (publishItems.length ? ' ' + App.PUBLISH_REMINDER.message : '') +
         (list.length ? ' 投稿' + list.length + '件' : '') +
         (list.some(function (p) { return p.articleDone; }) ? ' 記事作成済みあり' : '') +
-        (list.some(App.hasUnreserved) ? ' 未予約あり' : '');
+        (list.some(App.hasUnreserved) ? ' 予約前のSNSあり' : '');
 
       html +=
         '<button type="button" class="' + cls.join(' ') + '" data-date="' + key + '" aria-label="' + label + '"' +
