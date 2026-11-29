@@ -41,12 +41,11 @@
         <button type="button" id="next-month" class="btn btn-icon" aria-label="次の月">›</button>
         <button type="button" id="go-today" class="btn btn-small">今日</button>
       </div>
+      <p id="cal-filter-note" class="cal-filter-note" hidden></p>
       <div id="calendar"></div>
       <p class="cal-legend">
         <span><span class="cal-warn">!</span> 未予約のSNSがある投稿</span>
-        <span><span class="cal-reminder">記事公開</span> 毎週木曜（シニアねこと、ゆっくり。）</span>
-        <span><span class="cal-article"><span class="ad-full">記事作成済み</span><span class="ad-short">作成済み</span></span> 記事作成済みの投稿がある日</span>
-      </p>
+        <span><span class="cal-reminder">記事公開</span> 毎週木曜（シニアねこと、ゆっくり。）</span>      </p>
     </section>
 
     <section class="list-section" aria-labelledby="list-heading">
@@ -55,6 +54,7 @@
         <button type="button" class="view-tab" role="tab" data-mode="today">今日</button>
         <button type="button" class="view-tab" role="tab" data-mode="unreserved">未予約</button>
         <button type="button" class="view-tab" role="tab" data-mode="upcoming">これから</button>
+        <button type="button" class="view-tab" role="tab" data-mode="article">作成済み</button>
       </div>
       <h2 id="list-heading" class="list-heading"></h2>
       <div id="cards" class="cards"></div>

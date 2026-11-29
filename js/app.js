@@ -10,7 +10,7 @@
     year: t.getFullYear(),
     month: t.getMonth(), // 0始まり
     selected: today,
-    mode: 'day', // day | today | unreserved | upcoming
+    mode: 'day', // day | today | unreserved | upcoming | article
   };
 
   var els = {};
@@ -40,6 +40,15 @@
       showDate: true,
       empty: 'これからの投稿はありません',
     },
+    // 記事作成済みの投稿だけ。この表示中はカレンダーも同じ条件で絞り込む
+    article: {
+      heading: function () { return '記事作成済みの投稿'; },
+      filter: function (p) { return p.articleDone === true; },
+      filterCalendar: true,
+      calendarNote: '記事作成済みの投稿だけを表示中',
+      showDate: true,
+      empty: '記事作成済みの投稿はありません',
+    },
   };
 
   var toastTimer;
@@ -57,12 +66,20 @@
   }
 
   function renderCalendar() {
+    var mode = MODES[state.mode];
+    var posts = App.store.all();
+    // 「作成済み」など filterCalendar のある表示では、カレンダーにも同じ絞り込みをかける
+    // （毎週の「記事公開」リマインダーは投稿ではないので、絞り込み中もそのまま表示される）
+    if (mode.filterCalendar) posts = posts.filter(mode.filter);
+    els.calFilterNote.textContent = mode.filterCalendar ? mode.calendarNote : '';
+    els.calFilterNote.hidden = !mode.filterCalendar;
+
     els.monthLabel.textContent = state.year + '年' + (state.month + 1) + '月';
     App.renderCalendar(els.calendar, {
       year: state.year,
       month: state.month,
       selected: state.mode === 'day' ? state.selected : '',
-      posts: App.store.all(),
+      posts: posts,
     });
   }
 
@@ -190,6 +207,7 @@
     els.listHeading = document.getElementById('list-heading');
     els.toast = document.getElementById('toast');
     els.todayReminder = document.getElementById('today-reminder');
+    els.calFilterNote = document.getElementById('cal-filter-note');
     els.tabs = Array.prototype.slice.call(document.querySelectorAll('.view-tab'));
 
     App.store.load();

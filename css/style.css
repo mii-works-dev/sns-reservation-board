@@ -157,16 +157,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .rm-short { display: none; }
-
-/* 記事作成済みバッジ（その日の投稿に1件でも記事作成済みがある） */
-.cal-article {
-  display: inline-block; min-width: 0;
-  font-size: 10px; line-height: 1.5; font-weight: 600;
-  color: var(--ok); background: var(--ok-soft);
-  border-radius: 4px; padding: 0 4px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.ad-short { display: none; }
 .today-reminder {
   display: flex; align-items: center; gap: 8px;
   margin: 0 0 12px; padding: 10px 14px;
@@ -187,6 +177,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 4px 14px; cursor: pointer;
 }
 .view-tab.is-active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.view-tab { white-space: nowrap; }
+.cal-filter-note {
+  margin: 0 0 6px; padding: 4px 10px; border-radius: 6px;
+  background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600;
+}
+.cal-filter-note[hidden] { display: none; }
 .list-heading { font-size: 17px; margin: 14px 0 8px; }
 
 /* ---- 投稿カード ---- */
@@ -321,11 +317,7 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 /* 小さいiPhone：マスが狭いので「記事公開」→「公開」 */
 @media (max-width: 379px) {
   .cal-reminder .rm-full { display: none; }
-  .cal-reminder .rm-short { display: inline; }
-  /* 「作成済み」が1行に入らないので「作成／済み」の2行にする */
-  .cal-cell .cal-article { white-space: normal; text-align: center; line-height: 1.25; padding: 1px 2px; }
-  .cal-cell .cal-article .ad-l { display: block; }
-}
+  .cal-reminder .rm-short { display: inline; }}
 
 /* ---- スマホ ---- */
 @media (max-width: 640px) {
@@ -339,12 +331,10 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
   .cal-day { padding: 0 2px; }
   .cal-dayrow { flex-wrap: wrap; gap: 1px 2px; }
   .month-label { min-width: 0; flex: 1 1 auto; font-size: 17px; }
-  .cal-reminder { font-size: 9px; padding: 0 2px; max-width: 100%; }
-  /* スマホのマスでは「記事作成済み」→「作成済み」 */
-  .cal-article { font-size: 9px; padding: 0 2px; max-width: 100%; }
-  .cal-article .ad-full { display: none; }
-  .cal-article .ad-short { display: inline; }
-  .cal-sns, .cal-more { display: none; }
+  /* 絞り込みボタン（5つ）：同じ幅の3列で並べ、2段目に自然に折り返す（指で押しやすい高さ） */
+  .view-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .view-tab { min-height: 38px; padding: 4px 6px; text-align: center; }
+  .cal-reminder { font-size: 9px; padding: 0 2px; max-width: 100%; }  .cal-sns, .cal-more { display: none; }
   .cal-post { border-left-width: 2px; padding-left: 2px; }
   .cal-title { font-weight: 500; }
   .cal-warn { min-width: 1.2em; font-size: 9px; margin-right: 1px; }
