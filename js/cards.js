@@ -78,6 +78,7 @@
       '<dl class="card-meta">' +
       '<div><dt>メディア</dt><dd>' + U.esc(media.label) + (post.media.memo ? '：' + U.esc(post.media.memo) : '') + '</dd></div>' +
       (post.hashtags ? '<div><dt>ハッシュタグ</dt><dd>' + U.esc(post.hashtags) + '</dd></div>' : '') +
+      '<div><dt>記事作成済み</dt><dd>' + (post.articleDone ? 'はい' : 'いいえ') + '</dd></div>' +
       '<div><dt>本文そのまま</dt><dd>' + (post.keepBodyAsIs ? 'はい' : 'いいえ') + '</dd></div>' +
       (post.notes ? '<div><dt>補足</dt><dd>' + U.esc(post.notes) + '</dd></div>' : '') +
       '</dl>' +

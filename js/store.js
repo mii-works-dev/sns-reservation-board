@@ -12,6 +12,7 @@
  *   hashtags: '#ねこ #シニア猫',
  *   media: { type: 'image', memo: '1枚目は寝顔' },  // type: config.js の MEDIA_TYPES
  *   keepBodyAsIs: true,          // 本文を変更せずそのまま予約
+ *   articleDone: false,          // 記事作成済み（項目がないデータは false）
  *   notes: '補足',
  *   platforms: [                 // SNSごとの予約状態
  *     { sns: 'x', status: 'reserved', aiId: '' },     // aiId 空 = SNSの既定担当（aiId は担当者id。'mii' など本人も可）
@@ -43,6 +44,7 @@
         memo: String((p.media && p.media.memo) || ''),
       },
       keepBodyAsIs: p.keepBodyAsIs !== false,
+      articleDone: p.articleDone === true, // 記事作成済み（以前のデータ・古いバックアップは「いいえ」）
       notes: String(p.notes || ''),
       platforms: Array.isArray(p.platforms)
         ? p.platforms.map(function (pl) {

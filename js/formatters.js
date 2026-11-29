@@ -42,6 +42,7 @@
       hashtags: post.hashtags,
       hashtagsText: hashtagsText(post),
       keepBodyAsIs: post.keepBodyAsIs,
+      articleDone: post.articleDone === true,
       notes: post.notes,
     };
   };
@@ -67,6 +68,7 @@
         orNone(ctx.mediaMemo),
         'ハッシュタグ：',
         ctx.hashtagsText,
+        '記事作成済み：' + (ctx.articleDone ? 'はい' : 'いいえ'),
         '本文を変更せずそのまま予約：',
         ctx.keepBodyAsIs ? 'はい' : 'いいえ',
         '補足：',

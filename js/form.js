@@ -85,6 +85,7 @@
     form.elements.mediaMemo.value = post.media.memo;
     form.elements.hashtags.value = post.hashtags;
     form.elements.keepBodyAsIs.checked = post.keepBodyAsIs;
+    form.elements.articleDone.checked = post.articleDone === true;
     form.elements.notes.value = post.notes;
     titleAuto = !post.title.trim();
     tagsAuto = !post.hashtags.trim();
@@ -114,6 +115,7 @@
       media: { type: f.mediaType.value, memo: f.mediaMemo.value.trim() },
       hashtags: f.hashtags.value.trim(),
       keepBodyAsIs: f.keepBodyAsIs.checked,
+      articleDone: f.articleDone.checked,
       notes: f.notes.value.trim(),
       platforms: platforms,
     };
@@ -183,7 +185,7 @@
     openNew: function (date) {
       open('新規投稿', {
         id: '', title: '', category: '', date: date || U.todayKey(), time: '19:00', body: '', hashtags: '',
-        media: { type: 'none', memo: '' }, keepBodyAsIs: true, notes: '',
+        media: { type: 'none', memo: '' }, keepBodyAsIs: true, articleDone: false, notes: '',
         platforms: App.SNS_LIST.slice(0, 3).map(function (s) { return { sns: s.id, status: 'unreserved', aiId: '' }; }),
       }, 'title');
     },
