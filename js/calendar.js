@@ -66,9 +66,13 @@
 
       var reminders = App.remindersOn(key);
       if (reminders.length) cls.push('has-reminder');
+      // その日の投稿に1件でも「記事作成済み」があればバッジを出す
+      var articleDone = list.some(function (p) { return p.articleDone === true; });
+      if (articleDone) cls.push('has-article-done');
 
       var label = (d.getMonth() + 1) + '月' + d.getDate() + '日' +
         reminders.map(function (r) { return ' ' + r.label; }).join('') +
+        (articleDone ? ' 記事作成済み' : '') +
         (list.length ? ' 投稿' + list.length + '件' : '') +
         (list.some(App.hasUnreserved) ? ' 未予約あり' : '');
 
@@ -83,7 +87,11 @@
       html +=
         '<button type="button" class="' + cls.join(' ') + '" data-date="' + key + '" aria-label="' + label + '"' +
         (key === opt.selected ? ' aria-pressed="true"' : '') + '>' +
-        '<span class="cal-dayrow"><span class="cal-day">' + d.getDate() + '</span>' + reminderHtml + '</span>' +
+        '<span class="cal-dayrow"><span class="cal-day">' + d.getDate() + '</span>' + reminderHtml +
+        (articleDone
+          ? '<span class="cal-article" title="記事作成済みの投稿があります"><span class="ad-full">記事作成済み</span><span class="ad-short"><span class="ad-l">作成</span><span class="ad-l">済み</span></span></span>'
+          : '') +
+        '</span>' +
         (list.length ? '<span class="cal-count">' + list.length + '</span>' : '') +
         list.slice(0, MAX_POSTS_PER_CELL).map(renderCalPost).join('') +
         (list.length > MAX_POSTS_PER_CELL

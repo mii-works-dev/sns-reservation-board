@@ -157,6 +157,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .rm-short { display: none; }
+
+/* 記事作成済みバッジ（その日の投稿に1件でも記事作成済みがある） */
+.cal-article {
+  display: inline-block; min-width: 0;
+  font-size: 10px; line-height: 1.5; font-weight: 600;
+  color: var(--ok); background: var(--ok-soft);
+  border-radius: 4px; padding: 0 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ad-short { display: none; }
 .today-reminder {
   display: flex; align-items: center; gap: 8px;
   margin: 0 0 12px; padding: 10px 14px;
@@ -312,6 +322,9 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 @media (max-width: 379px) {
   .cal-reminder .rm-full { display: none; }
   .cal-reminder .rm-short { display: inline; }
+  /* 「作成済み」が1行に入らないので「作成／済み」の2行にする */
+  .cal-cell .cal-article { white-space: normal; text-align: center; line-height: 1.25; padding: 1px 2px; }
+  .cal-cell .cal-article .ad-l { display: block; }
 }
 
 /* ---- スマホ ---- */
@@ -327,6 +340,10 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
   .cal-dayrow { flex-wrap: wrap; gap: 1px 2px; }
   .month-label { min-width: 0; flex: 1 1 auto; font-size: 17px; }
   .cal-reminder { font-size: 9px; padding: 0 2px; max-width: 100%; }
+  /* スマホのマスでは「記事作成済み」→「作成済み」 */
+  .cal-article { font-size: 9px; padding: 0 2px; max-width: 100%; }
+  .cal-article .ad-full { display: none; }
+  .cal-article .ad-short { display: inline; }
   .cal-sns, .cal-more { display: none; }
   .cal-post { border-left-width: 2px; padding-left: 2px; }
   .cal-title { font-weight: 500; }

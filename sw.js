@@ -13,7 +13,7 @@
  */
 'use strict';
 
-var CACHE_VERSION = 'v4';
+var CACHE_VERSION = 'v5';
 var CACHE_PREFIX = 'sns-reservation-board-';
 var CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 var NETWORK_TIMEOUT_MS = 4000;
