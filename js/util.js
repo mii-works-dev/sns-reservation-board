@@ -105,10 +105,19 @@
   App.agent = function (id) {
     return findById(App.ASSIGNEES, id);
   };
-  // その日に表示する毎週のリマインダー一覧
-  App.remindersOn = function (key) {
-    var wd = parseDateKey(key).getDay();
-    return (App.WEEKLY_REMINDERS || []).filter(function (r) { return r.weekday === wd; });
+  // 日付キーに n 日足した日付キー
+  App.util.addDays = function (key, n) {
+    var d = parseDateKey(key);
+    return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+  };
+
+  /*
+   * その日が「公開前日」にあたる記事（＝記事作成済みで、予定日が daysBefore 日後の投稿）
+   * 例：金曜の記事 → 木曜に「Claudeに記事公開をお願いする」
+   */
+  App.publishRemindersOn = function (key, posts) {
+    var target = App.util.addDays(key, App.PUBLISH_REMINDER.daysBefore);
+    return (posts || []).filter(function (p) { return p.articleDone === true && p.date === target; });
   };
 
   App.category = function (id) {

@@ -132,72 +132,256 @@
     form.querySelector('#f-body-count').textContent = form.elements.body.value.length + '文字';
   }
 
-  function open(heading, post, focusName) {
+  /* ------------------------------------------------------------------
+   * 自動保存
+   * - 編集（mode 'edit'）：変更をそのまま投稿に保存する
+   *     ・選択項目（記事作成済み・予約状態・担当・カテゴリ・日付など）は変更した時点で保存
+   *     ・文章（タイトル・本文など）は入力が 0.8 秒止まったら保存
+   *     ・内容が不完全（SNSが0件など）のときは保存せず、最後に保存できた内容を残す
+   * - 新規・複製（mode 'new'）：投稿としてはまだ登録せず「下書き」として自動保存する
+   *     ・画面やアプリを閉じても、次に「新規投稿」を開くと続きから書ける
+   *     ・「登録する」で投稿になり、下書きは消える
+   * ------------------------------------------------------------------ */
+  var DRAFT_KEY = 'sns-reservation-board.v1.draft';
+  var TEXT_DELAY_MS = 800;
+  var mode = 'edit';
+  var original = null; // 編集開始時の内容（「変更を元に戻す」用）
+  var saveTimer = null;
+  var dirty = false;
+  var callbacks = {};
+
+  function setStatus(text, kind) {
+    var el = form.querySelector('#autosave-status');
+    el.textContent = text;
+    el.className = 'autosave-status' + (kind ? ' is-' + kind : '');
+  }
+
+  function timeLabel() {
+    var d = new Date();
+    return U.pad(d.getHours()) + ':' + U.pad(d.getMinutes()) + ':' + U.pad(d.getSeconds());
+  }
+
+  App.drafts = {
+    get: function () {
+      try {
+        var raw = localStorage.getItem(DRAFT_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    },
+    set: function (d) {
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
+    },
+    clear: function () {
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* 無視 */ }
+    },
+  };
+
+  // 保存を実行する。force = 画面が閉じた後でも保存する（閉じる操作の直後用）
+  function saveNow(force) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    if (!dirty || (!dialog.open && !force)) return true;
+    var p = read();
+    if (mode === 'new') {
+      var ok = App.drafts.set({ heading: document.getElementById('post-dialog-title').textContent, post: p, savedAt: new Date().toISOString() });
+      dirty = false;
+      setStatus(ok ? '下書きを自動保存しました（' + timeLabel() + '）' : 'このブラウザでは下書きを保存できませんでした', ok ? 'ok' : 'warn');
+      if (callbacks.onDraftChanged) callbacks.onDraftChanged();
+      return ok;
+    }
+    var err = validate(p);
+    if (err) {
+      setStatus(err + '（この状態は保存されていません。直前に保存した内容が残っています）', 'warn');
+      return false;
+    }
+    var saved = App.store.upsert(p);
+    dirty = false;
+    setStatus(saved ? '自動保存しました（' + timeLabel() + '）' : 'このブラウザでは保存できませんでした', saved ? 'ok' : 'warn');
+    form.querySelector('.form-error').textContent = '';
+    if (callbacks.onAutoSaved) callbacks.onAutoSaved(App.store.get(p.id) || p, saved);
+    return saved;
+  }
+
+  function scheduleSave(immediate) {
+    dirty = true;
+    clearTimeout(saveTimer);
+    if (immediate) saveNow();
+    else saveTimer = setTimeout(saveNow, TEXT_DELAY_MS);
+  }
+
+  function isTextField(el) {
+    return el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type === 'text');
+  }
+
+  function setMode(m) {
+    mode = m;
+    form.querySelectorAll('[data-for]').forEach(function (b) { b.hidden = b.dataset.for !== m; });
+    document.getElementById('form-submit').textContent = m === 'new' ? '登録する' : '閉じる';
+  }
+
+  function open(heading, post, focusName, m, statusText) {
     document.getElementById('post-dialog-title').textContent = heading;
+    setMode(m);
     fill(post);
+    original = m === 'edit' ? JSON.parse(JSON.stringify(post)) : null;
+    dirty = false;
+    setStatus(statusText || (m === 'edit' ? '変更は自動で保存されます' : '入力内容は下書きとして自動で保存されます'));
     dialog.showModal();
     if (focusName) form.elements[focusName].focus();
   }
 
+  function openNewWithDraftCheck(heading, post, focusName) {
+    var draft = App.drafts.get();
+    if (draft && draft.post) {
+      if (!confirm('作成途中の下書きがあります。\n下書きを破棄して、新しく始めますか？\n（キャンセルすると下書きの続きを開きます）')) {
+        open(draft.heading || '新規投稿', draft.post, null, 'new', '前回の下書きを復元しました');
+        return;
+      }
+      App.drafts.clear();
+      if (callbacks.onDraftChanged) callbacks.onDraftChanged();
+    }
+    open(heading, post, focusName, 'new');
+  }
+
   App.form = {
-    init: function (savedCallback) {
+    /*
+     * cb.onSaved(post, ok, kind) : 新規登録したとき・編集画面を閉じたとき・元に戻したとき
+     * cb.onAutoSaved(post, ok)   : 編集中に自動保存したとき（画面の再描画用）
+     * cb.onDraftChanged()        : 下書きが保存・破棄されたとき
+     */
+    init: function (cb) {
+      callbacks = typeof cb === 'function' ? { onSaved: cb } : cb;
       dialog = document.getElementById('post-dialog');
       form = document.getElementById('post-form');
-      onSaved = savedCallback;
 
-      // input は入力・貼り付け・削除のすべてで発生する
+      // 文章の入力：自動入力の処理をしてから、少し間を置いて保存
       form.addEventListener('input', function (e) {
-        var name = e.target.name;
+        var t = e.target;
+        var name = t.name;
         if (name === 'body') {
           updateCount();
           autoFillFromBody();
         } else if (name === 'title') {
-          titleAuto = !e.target.value.trim();
+          titleAuto = !t.value.trim();
           updateHints();
         } else if (name === 'hashtags') {
-          tagsAuto = !e.target.value.trim();
+          tagsAuto = !t.value.trim();
           updateHints();
         }
+        if (isTextField(t)) scheduleSave(false);
       });
+      // 選択項目（チェック・プルダウン・日付・時刻）：変更した時点で保存
       form.addEventListener('change', function (e) {
-        var m = /^use-(.+)$/.exec(e.target.name || '');
-        if (!m) return;
-        var row = e.target.closest('.pf-field');
-        row.classList.toggle('is-off', !e.target.checked);
-        row.querySelectorAll('select').forEach(function (s) { s.disabled = !e.target.checked; });
+        var t = e.target;
+        if (/^use-/.test(t.name || '')) {
+          var row = t.closest('.pf-field');
+          row.classList.toggle('is-off', !t.checked);
+          row.querySelectorAll('select').forEach(function (s) { s.disabled = !t.checked; });
+        }
+        if (isTextField(t)) { if (dirty) saveNow(); } // 文章欄から離れたときは待たずに保存
+        else scheduleSave(true);
       });
+
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         var p = read();
         var err = validate(p);
-        if (err) {
-          form.querySelector('.form-error').textContent = err;
+        if (mode === 'new') {
+          if (err) {
+            form.querySelector('.form-error').textContent = err;
+            return;
+          }
+          var ok = App.store.upsert(p);
+          App.drafts.clear();
+          dirty = false;
+          clearTimeout(saveTimer);
+          dialog.close();
+          if (callbacks.onDraftChanged) callbacks.onDraftChanged();
+          if (callbacks.onSaved) callbacks.onSaved(p, ok, 'created');
           return;
         }
-        var ok = App.store.upsert(p);
+        // 編集：保存してから閉じる。不完全な内容なら閉じずに知らせる
+        if (err) {
+          form.querySelector('.form-error').textContent = err + '（このままでは保存されません）';
+          return;
+        }
+        dirty = true;
+        var saved = saveNow();
         dialog.close();
-        onSaved(p, ok);
+        if (callbacks.onSaved) callbacks.onSaved(p, saved, 'edited');
       });
-      form.querySelector('[data-action="cancel"]').addEventListener('click', function () {
-        dialog.close();
+
+      form.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-action]');
+        if (!b) return;
+        var act = b.dataset.action;
+        if (act === 'later') {
+          // 下書きを保存して閉じる
+          dirty = true;
+          saveNow();
+          dialog.close();
+        } else if (act === 'discard') {
+          if (!confirm('この下書きを破棄しますか？')) return;
+          clearTimeout(saveTimer);
+          dirty = false;
+          App.drafts.clear();
+          dialog.close();
+          if (callbacks.onDraftChanged) callbacks.onDraftChanged();
+        } else if (act === 'revert') {
+          if (!original) return;
+          if (!confirm('この画面を開いたときの内容に戻しますか？')) return;
+          clearTimeout(saveTimer);
+          dirty = false;
+          var ok = App.store.upsert(original);
+          dialog.close();
+          if (callbacks.onSaved) callbacks.onSaved(original, ok, 'reverted');
+        }
       });
+
+      // Esc キーで閉じるとき：閉じる前（cancel）に入力途中の内容を保存する
+      dialog.addEventListener('cancel', function () {
+        if (dirty) saveNow();
+      });
+      // 念のため、閉じた後にも未保存の変更が残っていれば保存する
+      dialog.addEventListener('close', function () {
+        if (!dirty) return;
+        saveNow(true);
+        if (mode === 'edit' && callbacks.onSaved && form.elements.id.value) {
+          var p = App.store.get(form.elements.id.value);
+          if (p) callbacks.onSaved(p, true, 'edited');
+        }
+      });
+
+      // アプリを閉じる・別のアプリに切り替えるときは、待たずにすぐ保存
+      var flush = function () { if (dialog.open && dirty) saveNow(); };
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') flush();
+      });
+      window.addEventListener('pagehide', flush);
     },
     openNew: function (date) {
-      open('新規投稿', {
+      openNewWithDraftCheck('新規投稿', {
         id: '', title: '', category: '', date: date || U.todayKey(), time: '19:00', body: '', hashtags: '',
         media: { type: 'none', memo: '' }, keepBodyAsIs: true, articleDone: false, notes: '',
         platforms: App.SNS_LIST.slice(0, 3).map(function (s) { return { sns: s.id, status: 'unreserved', aiId: '' }; }),
       }, 'title');
     },
+    // 保存されている下書きの続きを開く
+    resumeDraft: function () {
+      var draft = App.drafts.get();
+      if (!draft || !draft.post) return false;
+      open(draft.heading || '新規投稿', draft.post, null, 'new', '前回の下書きを復元しました');
+      return true;
+    },
     openEdit: function (id) {
       var post = App.store.get(id);
       if (!post) return;
-      open('投稿を編集', post);
+      open('投稿を編集', post, null, 'edit');
     },
     /*
-     * 複製：元の投稿の内容を引き継いだ「新しい投稿」としてフォームを開く。
-     * 保存するまで何も作られず、元の投稿は変更されない。
-     * 新しい投稿なので、SNSごとの予約状態はすべて「未予約」に戻す（担当の指定は引き継ぐ）。
+     * 複製：元の投稿の内容を引き継いだ「新しい投稿」としてフォームを開く（下書き扱い）。
+     * 「登録する」まで投稿は作られず、元の投稿は変更されない。
+     * 新しい投稿なので、SNSごとの予約状態はすべて「未予約」に戻す（担当・記事作成済みは引き継ぐ）。
      */
     openDuplicate: function (id) {
       var src = App.store.get(id);
@@ -207,7 +391,7 @@
       delete copy.createdAt;
       delete copy.updatedAt;
       copy.platforms.forEach(function (pl) { pl.status = 'unreserved'; });
-      open('投稿を複製', copy, 'date');
+      openNewWithDraftCheck('投稿を複製', copy, 'date');
     },
   };
 })(window.SNSBoard = window.SNSBoard || {});

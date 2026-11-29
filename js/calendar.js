@@ -26,7 +26,12 @@
       })
       .join('');
     return (
-      '<span class="cal-post' + (unres ? ' has-unreserved' : '') + '">' +
+      '<span class="cal-post' + (unres ? ' has-unreserved' : '') + (p.articleDone ? ' is-article-done' : '') + '"' +
+      ' data-post-id="' + U.esc(p.id) + '">' +
+      // 記事作成済みの投稿は、タイトルの上に「作成済み」を出す（予定日に紐づく状態）
+      (p.articleDone
+        ? '<span class="cal-done"><span class="cd-l">作成</span><span class="cd-l">済み</span></span>'
+        : '') +
       '<span class="cal-title">' +
       (unres ? '<span class="cal-warn" aria-label="未予約あり">!</span>' : '') +
       U.esc(p.title || '（無題）') +
@@ -36,13 +41,29 @@
     );
   }
 
+  function renderPublishReminder(items) {
+    if (!items.length) return '';
+    var R = App.PUBLISH_REMINDER;
+    var titles = items.map(function (p) { return p.title || '（無題）'; }).join('、');
+    return (
+      '<span class="cal-reminder" title="' + U.esc(R.message + '：' + titles) + '">' +
+      '<span class="rm-full">' + U.esc(R.label) + '</span>' +
+      '<span class="rm-short"><span class="rm-l">' + U.esc(R.shortLabel[0]) + '</span>' +
+      '<span class="rm-l">' + U.esc(R.shortLabel[1]) + '</span></span>' +
+      '</span>'
+    );
+  }
+
   /**
    * @param {HTMLElement} el
-   * @param {{year:number, month:number, selected:string, posts:Array}} opt month は 0始まり
+   * @param {{year:number, month:number, selected:string, posts:Array, allPosts:Array}} opt
+   *   month は 0始まり。posts = マスに表示する投稿（絞り込み後）、
+   *   allPosts = 公開前日のリマインダー計算に使う全投稿
    */
   App.renderCalendar = function (el, opt) {
     var today = U.todayKey();
     var map = postsByDate(opt.posts);
+    var allPosts = opt.allPosts || opt.posts;
     var first = new Date(opt.year, opt.month, 1);
     var start = new Date(opt.year, opt.month, 1 - first.getDay());
     var lastDate = new Date(opt.year, opt.month + 1, 0).getDate();
@@ -64,27 +85,20 @@
       if (list.length) cls.push('has-posts');
       if (list.some(App.hasUnreserved)) cls.push('has-unreserved');
 
-      var reminders = App.remindersOn(key);
-      if (reminders.length) cls.push('has-reminder');
+      // 記事作成済みの投稿の予定日の前日 → 「Claudeに公開依頼」
+      var publishItems = App.publishRemindersOn(key, allPosts);
+      if (publishItems.length) cls.push('has-reminder');
 
       var label = (d.getMonth() + 1) + '月' + d.getDate() + '日' +
-        reminders.map(function (r) { return ' ' + r.label; }).join('') +
+        (publishItems.length ? ' ' + App.PUBLISH_REMINDER.message : '') +
         (list.length ? ' 投稿' + list.length + '件' : '') +
+        (list.some(function (p) { return p.articleDone; }) ? ' 記事作成済みあり' : '') +
         (list.some(App.hasUnreserved) ? ' 未予約あり' : '');
-
-      // 日付と同じ行に、毎週のリマインダー（記事公開など）を控えめに表示
-      var reminderHtml = reminders.map(function (r) {
-        return '<span class="cal-reminder" title="' + U.esc(r.description || r.label) + '">' +
-          '<span class="rm-full">' + U.esc(r.label) + '</span>' +
-          '<span class="rm-short">' + U.esc(r.shortLabel || r.label) + '</span>' +
-          '</span>';
-      }).join('');
 
       html +=
         '<button type="button" class="' + cls.join(' ') + '" data-date="' + key + '" aria-label="' + label + '"' +
         (key === opt.selected ? ' aria-pressed="true"' : '') + '>' +
-        '<span class="cal-dayrow"><span class="cal-day">' + d.getDate() + '</span>' + reminderHtml + '</span>' +
-        (list.length ? '<span class="cal-count">' + list.length + '</span>' : '') +
+        '<span class="cal-dayrow"><span class="cal-day">' + d.getDate() + '</span>' + renderPublishReminder(publishItems) + '</span>' +
         list.slice(0, MAX_POSTS_PER_CELL).map(renderCalPost).join('') +
         (list.length > MAX_POSTS_PER_CELL
           ? '<span class="cal-more">ほか' + (list.length - MAX_POSTS_PER_CELL) + '件</span>'

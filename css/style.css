@@ -147,26 +147,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .cal-legend { margin: 8px 0 0; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
-/* ---- 毎週のリマインダー（記事公開） ---- */
+/* ---- 記事作成済み・公開前日のリマインダー ---- */
 .cal-dayrow { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.cal-reminder {
+.cal-reminder, .cal-done {
   display: inline-block; min-width: 0;
   font-size: 10px; line-height: 1.5; font-weight: 600;
-  color: var(--event); background: var(--event-soft);
   border-radius: 4px; padding: 0 4px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.cal-reminder { color: var(--event); background: var(--event-soft); }
+/* 記事作成済みの投稿：タイトルの上に「作成済み」 */
+.cal-done { color: var(--ok); background: var(--ok-soft); align-self: flex-start; max-width: 100%; }
+.cal-post .cal-done { display: table; margin-bottom: 1px; }
 .rm-short { display: none; }
+
+/* お知らせ（今日／選択した日が公開前日のとき） */
 .today-reminder {
-  display: flex; align-items: center; gap: 8px;
   margin: 0 0 12px; padding: 10px 14px;
   background: var(--event-soft); color: var(--text);
   border: 1px solid var(--event); border-radius: var(--radius);
-  font-weight: 600;
 }
 .today-reminder[hidden] { display: none; }
-.today-reminder::before {
-  content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 999px; background: var(--event);
+.rb-head { margin: 0 0 6px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.rb-head::before { content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 999px; background: var(--event); }
+.rb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rb-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.rb-title { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.rb-date { font-size: 13px; color: var(--muted); }
+.rb-list .btn { margin-left: auto; }
+
+/* カレンダーの記事をタップしたとき、対応するカードを一瞬強調 */
+.card.is-focused { animation: card-focus 1.6s ease-out; }
+@keyframes card-focus {
+  0% { box-shadow: 0 0 0 3px var(--accent); }
+  100% { box-shadow: 0 0 0 3px transparent; }
 }
 
 /* ---- 表示切り替え ---- */
@@ -276,6 +290,19 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .pf-field select { border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; background: var(--bg); width: 100%; }
 
 .form-error { color: var(--warn); min-height: 1.4em; margin: 0 0 8px; font-weight: 600; }
+.form-error:empty { min-height: 0; margin: 0; }
+.autosave-status { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.autosave-status.is-ok { color: var(--ok); }
+.autosave-status.is-warn { color: var(--warn); font-weight: 600; }
+.dialog-actions { flex-wrap: wrap; }
+.dialog-actions [hidden] { display: none; }
+.btn-quiet { border-color: transparent; background: transparent; color: var(--muted); margin-right: auto; }
+.draft-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+  margin: 0 0 12px; padding: 8px 14px; border-radius: var(--radius);
+  background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent);
+}
+.draft-banner[hidden] { display: none; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* ---- バックアップ ---- */
@@ -314,10 +341,11 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .toast-ok { background: var(--ok); color: #fff; }
 .toast-error { background: var(--warn); color: #fff; }
 
-/* 小さいiPhone：マスが狭いので「記事公開」→「公開」 */
+/* 小さいiPhone：マスが狭いので「公開依頼」「作成済み」を2行に分ける */
 @media (max-width: 379px) {
-  .cal-reminder .rm-full { display: none; }
-  .cal-reminder .rm-short { display: inline; }}
+  .cal-cell .cal-reminder, .cal-cell .cal-done { white-space: normal; text-align: center; line-height: 1.25; padding: 1px; }
+  .cal-cell .cal-reminder .rm-l, .cal-cell .cal-done .cd-l { display: block; }
+}
 
 /* ---- スマホ ---- */
 @media (max-width: 640px) {
@@ -334,7 +362,11 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
   /* 絞り込みボタン（5つ）：同じ幅の3列で並べ、2段目に自然に折り返す（指で押しやすい高さ） */
   .view-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .view-tab { min-height: 38px; padding: 4px 6px; text-align: center; }
-  .cal-reminder { font-size: 9px; padding: 0 2px; max-width: 100%; }  .cal-sns, .cal-more { display: none; }
+  /* スマホのマス：「Claudeに公開依頼」→「公開依頼」、「作成済み」は小さく */
+  .cal-reminder, .cal-done { font-size: 9px; padding: 0 1px; max-width: 100%; }
+  .cal-reminder .rm-full { display: none; }
+  .cal-reminder .rm-short { display: inline; }
+  .cal-sns, .cal-more { display: none; }
   .cal-post { border-left-width: 2px; padding-left: 2px; }
   .cal-title { font-weight: 500; }
   .cal-warn { min-width: 1.2em; font-size: 9px; margin-right: 1px; }

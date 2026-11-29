@@ -32,6 +32,10 @@
   </header>
 
   <main class="app-main">
+    <div id="draft-banner" class="draft-banner" role="status" hidden>
+      <span>作成途中の新規投稿（下書き）があります</span>
+      <button type="button" class="btn btn-small" id="draft-resume">続きを書く</button>
+    </div>
     <div id="today-reminder" class="today-reminder" role="status" hidden></div>
 
     <section class="cal-section" aria-labelledby="month-label">
@@ -45,7 +49,8 @@
       <div id="calendar"></div>
       <p class="cal-legend">
         <span><span class="cal-warn">!</span> 未予約のSNSがある投稿</span>
-        <span><span class="cal-reminder">記事公開</span> 毎週木曜（シニアねこと、ゆっくり。）</span>      </p>
+        <span><span class="cal-done">作成済み</span> 記事作成済みの投稿</span>
+        <span><span class="cal-reminder">Claudeに公開依頼</span> 作成済みの記事の公開前日</span>      </p>
     </section>
 
     <section class="list-section" aria-labelledby="list-heading">
@@ -57,6 +62,7 @@
         <button type="button" class="view-tab" role="tab" data-mode="article">作成済み</button>
       </div>
       <h2 id="list-heading" class="list-heading"></h2>
+      <div id="day-reminder" class="today-reminder day-reminder" role="status" hidden></div>
       <div id="cards" class="cards"></div>
     </section>
   </main>
@@ -130,10 +136,14 @@
       </label>
 
       <p class="form-error" role="alert"></p>
+      <p id="autosave-status" class="autosave-status" aria-live="polite"></p>
 
+      <!-- 編集：変更は自動保存。新規・複製：下書きを自動保存し「登録する」で投稿になる -->
       <div class="dialog-actions">
-        <button type="button" class="btn" data-action="cancel">キャンセル</button>
-        <button type="submit" class="btn btn-primary">保存</button>
+        <button type="button" class="btn btn-quiet" data-action="revert" data-for="edit">変更を元に戻す</button>
+        <button type="button" class="btn btn-quiet" data-action="discard" data-for="new">下書きを破棄</button>
+        <button type="button" class="btn" data-action="later" data-for="new">あとで続ける</button>
+        <button type="submit" class="btn btn-primary" id="form-submit">登録する</button>
       </div>
     </form>
   </dialog>

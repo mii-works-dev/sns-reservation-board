@@ -69,7 +69,8 @@
     var mode = MODES[state.mode];
     var posts = App.store.all();
     // 「作成済み」など filterCalendar のある表示では、カレンダーにも同じ絞り込みをかける
-    // （毎週の「記事公開」リマインダーは投稿ではないので、絞り込み中もそのまま表示される）
+    // （公開前日のリマインダーは全投稿から計算するので、絞り込み中もそのまま表示される）
+    var allPosts = posts;
     if (mode.filterCalendar) posts = posts.filter(mode.filter);
     els.calFilterNote.textContent = mode.filterCalendar ? mode.calendarNote : '';
     els.calFilterNote.hidden = !mode.filterCalendar;
@@ -80,6 +81,7 @@
       month: state.month,
       selected: state.mode === 'day' ? state.selected : '',
       posts: posts,
+      allPosts: allPosts,
     });
   }
 
@@ -91,20 +93,65 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+    // 選択した日が「公開前日」なら、一覧の上にもお知らせを出す
+    // （今日のぶんは画面上部に出しているので、ここでは重ねて出さない）
+    var dayKey = state.mode === 'day' && state.selected !== U.todayKey() ? state.selected : '';
+    renderReminderBox(els.dayReminder, dayKey ? App.publishRemindersOn(dayKey, App.store.all()) : [], dayKey);
     App.renderCards(els.cards, App.store.all().filter(mode.filter), {
       showDate: mode.showDate,
       emptyText: mode.empty,
     });
   }
 
-  // 今日が毎週のリマインダーの曜日（木曜など）なら、カレンダーの上にお知らせを出す
+  /*
+   * 公開前日のお知らせ（「Claudeに記事公開をお願いする」）
+   * items = 翌日が予定日の記事作成済み投稿。「記事を開く」でその記事の日とカードへ移動する。
+   */
+  function renderReminderBox(el, items, dayKey) {
+    if (!items.length) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+    var R = App.PUBLISH_REMINDER;
+    var head = dayKey === U.todayKey() ? '今日は「' + R.message + '」日です' : 'この日は「' + R.message + '」日です';
+    el.innerHTML =
+      '<p class="rb-head">' + U.esc(head) + '</p>' +
+      '<ul class="rb-list">' +
+      items.map(function (p) {
+        return '<li><span class="rb-title">' + U.esc(p.title || '（無題）') + '</span>' +
+          '<span class="rb-date">' + U.esc(U.formatDateShort(p.date)) + ' 公開予定</span>' +
+          '<button type="button" class="btn btn-small" data-open-post="' + U.esc(p.id) + '">記事を開く</button></li>';
+      }).join('') +
+      '</ul>';
+    el.hidden = false;
+  }
+
   function renderTodayReminder() {
-    var list = App.remindersOn(U.todayKey());
-    els.todayReminder.textContent = list.map(function (r) { return r.todayMessage; }).join(' ／ ');
-    els.todayReminder.hidden = !list.length;
+    renderReminderBox(els.todayReminder, App.publishRemindersOn(U.todayKey(), App.store.all()), U.todayKey());
+  }
+
+  // 投稿の日を選んで、そのカードまでスクロールして一瞬強調する
+  function openPost(id) {
+    var p = App.store.get(id);
+    if (!p) return;
+    selectDate(p.date);
+    var card = els.cards.querySelector('.card[data-post-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    card.classList.remove('is-focused');
+    void card.offsetWidth;
+    card.classList.add('is-focused');
+    setTimeout(function () { card.classList.remove('is-focused'); }, 1800);
+  }
+
+  // 作成途中の新規投稿（下書き）があれば、上部に「続きを書く」を出す
+  function renderDraftBanner() {
+    els.draftBanner.hidden = !App.drafts.get();
   }
 
   function render() {
+    renderDraftBanner();
     renderTodayReminder();
     renderCalendar();
     renderList();
@@ -113,7 +160,7 @@
   /*
    * 日付が変わったときの更新
    * iPhoneのホーム画面アプリは閉じずに翌日もそのまま開かれることがあるので、
-   * 画面に戻ってきたときに「今日」を確認し直す（木曜のお知らせもここで切り替わる）。
+   * 画面に戻ってきたときに「今日」を確認し直す（公開前日のお知らせもここで切り替わる）。
    */
   function refreshToday() {
     var nk = U.todayKey();
@@ -208,6 +255,8 @@
     els.toast = document.getElementById('toast');
     els.todayReminder = document.getElementById('today-reminder');
     els.calFilterNote = document.getElementById('cal-filter-note');
+    els.dayReminder = document.getElementById('day-reminder');
+    els.draftBanner = document.getElementById('draft-banner');
     els.tabs = Array.prototype.slice.call(document.querySelectorAll('.view-tab'));
 
     App.store.load();
@@ -216,10 +265,22 @@
       setTimeout(function () { warnIfNotSaved(false); }, 300);
     }
 
-    App.form.init(function (post, ok) {
-      warnIfNotSaved(ok);
-      selectDate(post.date);
-      if (ok) toast('保存しました');
+    App.form.init({
+      // 新規登録・編集画面を閉じた・元に戻したとき
+      onSaved: function (post, ok, kind) {
+        warnIfNotSaved(ok);
+        selectDate(post.date);
+        if (ok) toast(kind === 'created' ? '登録しました' : kind === 'reverted' ? '元に戻しました' : '保存しました');
+      },
+      // 編集中の自動保存：裏のカレンダーと一覧をすぐ更新する
+      onAutoSaved: function (post, ok) {
+        warnIfNotSaved(ok);
+        render();
+      },
+      onDraftChanged: renderDraftBanner,
+    });
+    document.getElementById('draft-resume').addEventListener('click', function () {
+      App.form.resumeDraft();
     });
 
     App.backup.init({ onChanged: render, notify: toast });
@@ -241,8 +302,16 @@
     });
 
     els.calendar.addEventListener('click', function (e) {
+      // カレンダー上の記事をタップ → その日を選び、対応するカードへ移動
+      var calPost = e.target.closest('.cal-post');
+      if (calPost) { openPost(calPost.dataset.postId); return; }
       var cell = e.target.closest('.cal-cell');
       if (cell) selectDate(cell.dataset.date);
+    });
+    // お知らせの「記事を開く」
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-open-post]');
+      if (b) openPost(b.dataset.openPost);
     });
 
     els.tabs.forEach(function (b) {
