@@ -7,7 +7,7 @@
  */
 'use strict';
 
-var CACHE_VERSION = 's1';
+var CACHE_VERSION = 's2';
 var CACHE_PREFIX = 'snsb-staging-';
 var CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 var NETWORK_TIMEOUT_MS = 4000;

@@ -47,12 +47,15 @@
         work.targets.forEach((t) => { t.status = 'todo'; t.requestedAt = ''; });
         heading = '投稿を複製';
       } else {
-        work = { id: '', date: opt.date || U.todayKey(), time: '19:00', title: '', category: '', hasArticle: false, articleDone: false, keepBodyAsIs: true, notes: '', targets: [] };
+        work = { id: '', date: opt.date || U.todayKey(), time: '19:00', title: '', category: '', hasArticle: false, articleDone: false, articleBody: '', keepBodyAsIs: true, notes: '', targets: [] };
         heading = '新規投稿';
       }
     }
 
     let formEl;
+    // タイトルの自動入力：タイトルが空の間は、記事本文の先頭の行を入れる。手で直したら以後は上書きしない
+    let titleAuto = !String(work.title || '').trim();
+    work.articleBody = String(work.articleBody || '');
     let statusEl;
     const setStatus = (text, kind) => { if (statusEl) { statusEl.textContent = text; statusEl.className = 'autosave-status' + (kind ? ' is-' + kind : ''); } };
 
@@ -71,6 +74,7 @@
       work.category = f.category.value;
       work.title = f.title.value;
       work.hasArticle = App.h.articleValue(f.hasArticle.value);
+      work.articleBody = f.articleBody.value;
       const picked = [...f.querySelectorAll('input[name="dest"]:checked')].map((x) => x.value);
       const keep = work.targets.filter((t) => picked.includes(t.destId));
       picked.forEach((id) => {
@@ -130,8 +134,14 @@
               s.categories.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === work.category ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
               (work.category && !App.category(work.category) ? '<option value="' + esc(work.category) + '" selected>' + esc(work.category) + '</option>' : '') +
             '</select></label>' +
-            '<label class="field"><span>タイトル</span><input type="text" name="title" value="' + esc(work.title) + '" autocomplete="off"></label>' +
+            '<label class="field"><span>タイトル <small class="auto-hint title-hint" hidden>記事本文の1行目から自動入力（直せます）</small></span><input type="text" name="title" value="' + esc(work.title) + '" autocomplete="off"></label>' +
             '<label class="field"><span>記事</span>' + App.h.articleSelect('hasArticle', work.hasArticle) + '</label>' +
+            // 記事本文：SNSの投稿文とは別。記事なしの単発投稿では入力不要
+            '<label class="field article-field"' + (work.hasArticle === false && !work.articleBody && opt.mode !== 'new' ? ' hidden' : '') + '>' +
+              '<span>記事本文 <small class="muted">（任意・記事ありの投稿だけ）</small> <small class="article-count"></small></span>' +
+              '<textarea name="articleBody" rows="8" placeholder="記事を丸ごと貼り付けできます。先頭の行がタイトルに入ります">' + esc(work.articleBody) + '</textarea>' +
+              '<small class="muted article-note" hidden>記事本文が入力されたので「記事あり」にしました</small>' +
+            '</label>' +
             '<fieldset class="field"><legend>投稿先（複数選択）</legend>' +
               (s.sets.length ? '<div class="chips">' + s.sets.map((x) => '<button type="button" class="chip" data-set="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('') + '</div>' : '') +
               '<div class="dest-grid">' + dests.map((d) =>
@@ -152,7 +162,24 @@
         const f = formEl;
 
         f.addEventListener('input', (e) => {
-          if (e.target.name === 'title') { readForm(); debounced(); }
+          if (e.target.name === 'title') {
+            titleAuto = !e.target.value.trim();
+            showTitleHint();
+            readForm();
+            debounced();
+          } else if (e.target.name === 'articleBody') {
+            const v = e.target.value;
+            if (titleAuto) f.title.value = U.titleFromArticle(v);
+            // 記事本文を入れたら「記事あり」に（記事なしのままだと公開依頼などの対象にならないため）
+            if (v.trim() && f.hasArticle.value === 'no') {
+              f.hasArticle.value = 'yes';
+              f.querySelector('.article-note').hidden = false;
+            }
+            showTitleHint();
+            showCount();
+            readForm();
+            debounced();
+          }
         });
         f.addEventListener('change', (e) => {
           const t = e.target;
@@ -203,6 +230,14 @@
             if (persist()) App.ui.back();
             else f.querySelector('.form-error').textContent = validate();
           }
+        });
+        function showTitleHint() { f.querySelector('.title-hint').hidden = !(titleAuto && f.title.value); }
+        function showCount() { f.querySelector('.article-count').textContent = f.articleBody.value ? f.articleBody.value.length + '文字' : ''; }
+        showTitleHint();
+        showCount();
+        // 「記事なし」を選んでも記事本文は消さない（欄だけ隠す。本文が入っているときは表示したまま）
+        f.hasArticle.addEventListener('change', () => {
+          f.querySelector('.article-field').hidden = f.hasArticle.value === 'no' && !f.articleBody.value && mode !== 'new';
         });
         if (opt.mode === 'new') f.title.focus();
       },

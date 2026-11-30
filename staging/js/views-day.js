@@ -56,6 +56,7 @@
           '<div class="muted small">' + esc(U.formatDateTimeJa(p.date, p.time)) + ' 公開予定</div></div>' +
           '<div class="row-actions">' +
             '<button type="button" class="btn btn-small" data-act="claude-copy" data-id="' + esc(p.id) + '">公開依頼文をコピー</button>' +
+            (p.articleBody ? '<button type="button" class="btn btn-small" data-act="article-copy" data-id="' + esc(p.id) + '">記事本文をコピー</button>' : '') +
             (U.canShare() ? '<button type="button" class="btn btn-small" data-act="claude-share" data-id="' + esc(p.id) + '">共有</button>' : '') +
             '<label class="check"><input type="checkbox" data-act="claude-done" data-id="' + esc(p.id) + '"' + (p.claudeRequestedAt ? ' checked' : '') + '> 依頼済み</label>' +
           '</div>' +
@@ -97,6 +98,10 @@
         (p.hasArticle === true
           ? '<label class="check"><input type="checkbox" data-act="article-done" data-id="' + esc(p.id) + '"' + (p.articleDone ? ' checked' : '') + '> 記事作成済み</label>'
           : p.hasArticle === null ? '<span class="muted small">記事を伴う投稿かどうか、選んでください</span>' : '') +
+        (p.hasArticle !== false || p.articleBody
+          ? '<button type="button" class="btn btn-small" data-act="article" data-id="' + esc(p.id) + '">' +
+              (p.articleBody ? '記事本文（' + p.articleBody.length + '文字） ›' : '記事本文を追加 ›') + '</button>'
+          : '') +
       '</div>' +
       (p.targets.length
         ? '<ul class="tg-list">' + targets + '</ul>' +
@@ -179,6 +184,12 @@
       case 'import':
         App.openImport(id);
         break;
+      case 'article':
+        App.openArticle(id);
+        break;
+      case 'article-copy':
+        App.ui.toast((await U.copyText(p.articleBody)) ? '記事本文をコピーしました' : 'コピーできませんでした', 'ok');
+        break;
       case 'request':
         App.openRequest({ postId: id });
         break;
@@ -195,6 +206,64 @@
       }
     }
   }
+
+  /* ---------- 記事本文（閲覧・編集・コピー）。各SNSの投稿文とは別 ---------- */
+  App.openArticle = function (postId) {
+    let dirty = false;
+    let bodyEl;
+    const save = () => {
+      if (!dirty || !bodyEl) return;
+      const f = bodyEl.querySelector('form');
+      const p = App.store.get(postId);
+      const patch = { articleBody: f.articleBody.value };
+      // タイトルが空なら記事本文の先頭の行を入れる（入っているタイトルは変えない）
+      if (p && !p.title.trim() && f.articleBody.value.trim()) patch.title = U.titleFromArticle(f.articleBody.value);
+      App.store.patch(postId, patch);
+      dirty = false;
+      const st = bodyEl.querySelector('.autosave-status');
+      if (st) { st.textContent = '自動保存しました（' + U.nowLabel() + '）'; st.className = 'autosave-status is-ok'; }
+      App.refreshMain();
+    };
+    const debounced = U.debounce(save, 800);
+    App.ui.push({
+      title: '記事本文',
+      backLabel: '日付に戻る',
+      flush: () => debounced.flush(),
+      beforeLeave() { debounced.cancel(); save(); return true; },
+      render(body) {
+        bodyEl = body;
+        const p = App.store.get(postId);
+        if (!p) { body.innerHTML = '<p class="empty">投稿が見つかりません</p>'; return; }
+        body.innerHTML =
+          '<p class="muted small">' + esc(U.formatDateTimeJa(p.date, p.time)) + '・' + esc(p.title || '（無題）') + '・' + esc(App.categoryName(p.category)) + '</p>' +
+          '<form class="form" onsubmit="return false">' +
+            '<label class="field"><span>記事本文 <small class="count"></small></span>' +
+              '<textarea name="articleBody" rows="16" placeholder="記事を丸ごと貼り付けできます">' + esc(p.articleBody) + '</textarea></label>' +
+            '<p class="muted small">各SNSの投稿文とは別に保存されます。</p>' +
+            '<p class="autosave-status">変更は自動で保存されます</p>' +
+            '<div class="dp-actions">' +
+              '<button type="button" class="btn" data-act="copy">記事本文をコピー</button>' +
+              '<button type="button" class="btn btn-primary" data-act="done">保存して戻る</button>' +
+            '</div>' +
+          '</form>';
+        const f = body.querySelector('form');
+        const count = () => { body.querySelector('.count').textContent = f.articleBody.value.length + '文字'; };
+        count();
+        f.addEventListener('input', () => { count(); dirty = true; debounced(); });
+        f.addEventListener('change', () => { if (dirty) debounced.flush(); });
+        f.addEventListener('click', async (e) => {
+          const b = e.target.closest('[data-act]');
+          if (!b) return;
+          debounced.flush();
+          if (b.dataset.act === 'copy') {
+            App.ui.toast(f.articleBody.value && (await U.copyText(f.articleBody.value)) ? '記事本文をコピーしました' : '記事本文がありません', 'ok');
+          } else {
+            App.ui.back();
+          }
+        });
+      },
+    });
+  };
 
   /* ---------- SNS（投稿先）個別 ---------- */
   App.openTarget = function (postId, destId) {

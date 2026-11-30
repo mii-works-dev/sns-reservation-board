@@ -109,6 +109,8 @@
     const line = String(text || '').split(/\r?\n/).find((l) => l.trim());
     return line ? line.trim() : '';
   };
+  // 記事本文からタイトル候補（先頭の空でない行。Markdownの「# 」などの見出し記号は外す）
+  U.titleFromArticle = (text) => U.firstLine(text).replace(/^#{1,6}\s+/, '').replace(/^【(.+)】$/, '$1').trim();
 
   // ハッシュタグの抽出（日本語・全角＃対応。URLの # や数字だけのものは除外）
   const HASHTAG_RE = /(^|[^\p{L}\p{N}\p{M}_&\/#＃])[#＃]([\p{L}\p{N}\p{M}_]+)/gu;

@@ -7,6 +7,7 @@
  *   hasArticle: true | false | null,   // 記事を伴う投稿か。null = 未確認（旧データで判断できないもの）
  *   articleDone: boolean,              // 記事そのものが作成済み（SNS投稿文の完成とは別）
  *   claudeRequestedAt: '' | ISO,       // Claudeへの記事公開を依頼済みにした日時
+ *   articleBody: string,               // 記事本文（SNS投稿文とは別。記事なしの投稿では空でよい）
  *   keepBodyAsIs: boolean, notes,
  *   targets: [{                        // 投稿先（SNS × アカウント）ごと
  *     destId, assignee: '' | 担当id,   // '' = 投稿先の既定の担当
@@ -77,6 +78,8 @@
       hasArticle: p.hasArticle === true ? true : p.hasArticle === false ? false : null,
       articleDone: p.articleDone === true,
       claudeRequestedAt: String(p.claudeRequestedAt || ''),
+      // 記事本文（記事そのもの）。各SNSの投稿文（targets[].body）とは別に管理する。古いデータは空
+      articleBody: String(p.articleBody || ''),
       keepBodyAsIs: p.keepBodyAsIs !== false,
       notes: String(p.notes || ''),
       targets: Array.isArray(p.targets) ? p.targets.map(App.normalizeTarget).filter((t) => t.destId) : [],
