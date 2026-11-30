@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SNS予約ボード（確認用）</title>
+  <meta name="description" content="SNS予約ボード v3 の確認用バージョン">
+  <!-- 確認用：パスはすべて相対指定（/sns-reservation-board/staging/ の中だけで完結し、本番とは別のPWA） -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1a19" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SNS予約(確認)">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>SNS予約ボード <span class="staging-badge">確認用</span></h1>
+    <div class="header-actions">
+      <button type="button" id="btn-request" class="btn">AIへ依頼</button>
+      <button type="button" id="btn-new" class="btn btn-primary">＋ 新規</button>
+      <button type="button" id="btn-settings" class="btn btn-icon" aria-label="設定">⚙</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <p class="staging-note">確認用バージョンです。本番とは別の場所に保存されるので、ここでの操作は本番のデータに影響しません。</p>
+
+    <div id="draft-banner" class="banner banner-draft" hidden>
+      <span>作成途中の新規投稿（下書き）があります</span>
+      <button type="button" class="btn btn-small" id="draft-resume">続きを書く</button>
+    </div>
+    <div id="claude-banner" class="banner banner-claude" hidden></div>
+    <div id="empty-banner" class="banner" hidden>
+      <span>まだ投稿がありません。「＋ 新規」から登録するか、設定から本番のデータをコピーして試せます。</span>
+      <button type="button" class="btn btn-small" id="empty-prod">設定を開く</button>
+    </div>
+
+    <section class="cal-section" aria-labelledby="month-label">
+      <div class="cal-nav">
+        <button type="button" id="prev-month" class="btn btn-icon" aria-label="前の月">‹</button>
+        <h2 id="month-label" class="month-label"></h2>
+        <button type="button" id="next-month" class="btn btn-icon" aria-label="次の月">›</button>
+        <button type="button" id="go-today" class="btn btn-small">今日</button>
+      </div>
+      <p id="cal-filter-note" class="cal-filter-note" hidden>記事作成済みの投稿だけを表示中</p>
+      <div id="calendar"></div>
+      <div class="cal-foot">
+        <div id="legend" class="legend"></div>
+        <label class="check small"><input type="checkbox" id="show-past"> 過去の投稿も表示</label>
+      </div>
+      <p class="muted small">予定日時を過ぎた投稿は自動で隠れます（実際に投稿できたかどうかとは関係ありません。データは消えません）。日付をタップすると詳細が開きます。</p>
+    </section>
+
+    <section class="list-section" aria-labelledby="list-heading">
+      <div class="view-tabs" role="tablist" aria-label="表示の切り替え">
+        <button type="button" class="view-tab" role="tab" data-mode="day">選択した日</button>
+        <button type="button" class="view-tab" role="tab" data-mode="today">今日</button>
+        <button type="button" class="view-tab" role="tab" data-mode="unreserved">未予約</button>
+        <button type="button" class="view-tab" role="tab" data-mode="upcoming">これから</button>
+        <button type="button" class="view-tab" role="tab" data-mode="article">作成済み</button>
+      </div>
+      <h2 id="list-heading" class="list-heading"></h2>
+      <div id="list" class="list"></div>
+    </section>
+  </main>
+
+  <div id="sheet-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/migrate.js"></script>
+  <script src="js/text.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/views-day.js"></script>
+  <script src="js/views-edit.js"></script>
+  <script src="js/views-request.js"></script>
+  <script src="js/views-settings.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>
