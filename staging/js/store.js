@@ -27,11 +27,13 @@
     posts: P + '.posts',
     settings: P + '.settings',
     draft: P + '.draft',
+    claudeDraft: P + '.claudeDraft',
     lastBackupAt: P + '.lastBackupAt',
   };
   App.KEYS = KEYS;
 
   let posts = [];
+  let tasks = []; // 手動で登録した Claude への公開依頼
   let settings = null;
   let storageOk = true;
 
@@ -116,6 +118,26 @@
     };
   };
 
+  /*
+   * 手動の Claude への公開依頼（カレンダーの好きな日に登録できる。SNS投稿先・投稿文はなし）
+   * { id, date, title, note, postId: '' | 対象の記事の投稿id, requestedAt: '' | ISO, createdAt, updatedAt }
+   * postId で記事とつながっている場合、その記事の木曜の自動表示は出さない（重複防止）
+   */
+  App.normalizeTask = (t) => {
+    t = t || {};
+    const now = new Date().toISOString();
+    return {
+      id: t.id || U.uid('c_'),
+      date: String(t.date || U.todayKey()),
+      title: String(t.title || ''),
+      note: String(t.note || ''),
+      postId: String(t.postId || ''),
+      requestedAt: String(t.requestedAt || ''),
+      createdAt: t.createdAt || now,
+      updatedAt: t.updatedAt || now,
+    };
+  };
+
   /* ---------- 参照 ---------- */
   App.agent = (id) => U.byId(App.ASSIGNEES, id);
   App.isAi = (a) => !!a && a.type === 'ai';
@@ -157,11 +179,20 @@
     const C = App.CLAUDE_REQUEST;
     return p.category === C.category && p.hasArticle === true && p.articleDone === true && U.weekday(p.date) === C.weekday;
   };
-  // その日に表示する Claude 依頼（依頼済みにしたものは含めない）
+  // その記事の公開依頼を手動で登録済みか（記事とつながっている／同じタイトル）
+  App.manualTaskFor = (p) => {
+    const t = U.norm(p.title);
+    return tasks.find((x) => x.postId === p.id || (!x.postId && t && U.norm(x.title) === t)) || null;
+  };
+  // その日に表示する木曜の自動の Claude 依頼（依頼済み・手動で登録済みの記事は含めない）
   App.claudeRequestsOn = (key, opt) => {
     const target = U.addDays(key, App.CLAUDE_REQUEST.daysBefore);
-    return posts.filter((p) => p.date === target && App.needsClaudeRequest(p) && (opt && opt.includeDone ? true : !p.claudeRequestedAt));
+    return posts.filter((p) => p.date === target && App.needsClaudeRequest(p) && !App.manualTaskFor(p) && (opt && opt.includeDone ? true : !p.claudeRequestedAt));
   };
+  // その日の手動の Claude 依頼（依頼済みは含めない。includeDone で含める）
+  App.claudeTasksOn = (key, opt) =>
+    tasks.filter((t) => t.date === key && (opt && opt.includeDone ? true : !t.requestedAt))
+      .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
 
   /* ---------- 読み書き ---------- */
   App.store = {
@@ -172,10 +203,11 @@
       if (!s) write(KEYS.settings, settings);
       const d = read(KEYS.posts);
       posts = d && Array.isArray(d.posts) ? d.posts.map(App.normalizePost) : [];
+      tasks = d && Array.isArray(d.claudeTasks) ? d.claudeTasks.map(App.normalizeTask) : [];
     },
     isOk: () => storageOk,
     save() {
-      return write(KEYS.posts, { version: 3, posts });
+      return write(KEYS.posts, { version: 3, posts, claudeTasks: tasks });
     },
     saveSettings(next) {
       settings = App.normalizeSettings(next || settings);
@@ -207,6 +239,39 @@
       if (!p) return null;
       const targets = p.targets.map((t) => (t.destId === destId ? Object.assign({}, t, patch) : t));
       return this.upsert(Object.assign({}, p, { targets }));
+    },
+    /* 手動の Claude 依頼 */
+    tasks: () => tasks.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt < b.createdAt ? -1 : 1)),
+    getTask: (id) => tasks.find((t) => t.id === id) || null,
+    upsertTask(task) {
+      const t = App.normalizeTask(task);
+      t.updatedAt = new Date().toISOString();
+      const i = tasks.findIndex((x) => x.id === t.id);
+      if (i >= 0) tasks[i] = t;
+      else tasks.push(t);
+      this.save();
+      return t;
+    },
+    removeTask(id) {
+      tasks = tasks.filter((t) => t.id !== id);
+      return this.save();
+    },
+    replaceTasks(list) {
+      tasks = (list || []).map(App.normalizeTask);
+      return this.save();
+    },
+    mergeTasks(list) {
+      (list || []).map(App.normalizeTask).forEach((t) => {
+        const i = tasks.findIndex((x) => x.id === t.id);
+        if (i >= 0) tasks[i] = t;
+        else tasks.push(t);
+      });
+      return this.save();
+    },
+    claudeDraft: {
+      get: () => read(KEYS.claudeDraft),
+      set: (d) => write(KEYS.claudeDraft, d),
+      clear: () => { try { localStorage.removeItem(KEYS.claudeDraft); } catch (e) { /* 無視 */ } },
     },
     remove(id) {
       posts = posts.filter((p) => p.id !== id);

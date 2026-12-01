@@ -29,14 +29,16 @@
   }
 
   function renderBanners() {
-    // 作成途中の下書き
+    // 作成途中の下書き（投稿・Claudeへの公開依頼）
     els.draft.hidden = !App.store.draft.get();
-    // 今日が Claude への公開依頼の日
-    const claude = App.claudeRequestsOn(today);
+    els.claudeDraft.hidden = !App.store.claudeDraft.get();
+    // 今日が Claude への公開依頼の日（木曜の自動表示＋手動で登録したもの）
+    const claude = App.claudeRequestsOn(today).map((p) => esc(p.title || '（無題）') + '（' + esc(U.formatDateShort(p.date)) + '）')
+      .concat(App.claudeTasksOn(today).map((t) => esc(t.title || '（無題）')));
     els.claude.hidden = !claude.length;
     if (claude.length) {
       els.claude.innerHTML = '<span><b>今日は「' + esc(App.CLAUDE_REQUEST.label) + '」日です</b>：' +
-        claude.map((p) => esc(p.title || '（無題）') + '（' + esc(U.formatDateShort(p.date)) + '）').join('、') + '</span>' +
+        claude.join('、') + '</span>' +
         '<button type="button" class="btn btn-small" data-open-day="' + today + '">開く</button>';
     }
     els.empty.hidden = App.store.all().length > 0;
@@ -115,6 +117,7 @@
       list: document.getElementById('list'),
       listHeading: document.getElementById('list-heading'),
       draft: document.getElementById('draft-banner'),
+      claudeDraft: document.getElementById('claude-draft-banner'),
       claude: document.getElementById('claude-banner'),
       empty: document.getElementById('empty-banner'),
       filterNote: document.getElementById('cal-filter-note'),
@@ -128,10 +131,11 @@
     document.getElementById('next-month').onclick = () => { App.selectMonth(U.dateKey(new Date(state.year, state.month + 1, 1))); };
     document.getElementById('go-today').onclick = () => App.selectMonth(today);
     document.getElementById('show-past').onchange = (e) => { state.showPast = e.target.checked; App.refreshMain(); };
-    document.getElementById('btn-new').onclick = () => App.openPostForm({ mode: 'new', date: state.selected >= today ? state.selected : today });
+    document.getElementById('btn-new').onclick = () => App.openNewChooser(state.selected >= today ? state.selected : today);
     document.getElementById('btn-request').onclick = () => App.openRequest({});
     document.getElementById('btn-settings').onclick = () => App.openSettings();
     document.getElementById('draft-resume').onclick = () => App.openPostForm({ mode: 'resume' });
+    document.getElementById('claude-draft-resume').onclick = () => App.openClaudeTask({ mode: 'resume' });
     document.getElementById('empty-prod').onclick = () => App.openSettings();
 
     els.calendar.addEventListener('click', (e) => {

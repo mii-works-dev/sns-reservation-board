@@ -30,6 +30,7 @@
       // Claude への公開依頼（依頼済みにしたもの・過ぎたものは出さない）
       if (opt.showClaude && (opt.showPast || !App.isPast(key, ''))) {
         App.claudeRequestsOn(key).forEach((p) => items.push({ kind: 'claude', post: p }));
+        App.claudeTasksOn(key).forEach((t) => items.push({ kind: 'task', task: t }));
       }
       (byDate[key] || []).forEach((p) => items.push({ kind: 'post', post: p }));
 
@@ -37,12 +38,17 @@
       if (d.getMonth() !== opt.month) cls.push('other-month');
       if (key === today) cls.push('is-today');
       const label = (d.getMonth() + 1) + '月' + d.getDate() + '日' +
-        items.map((it) => (it.kind === 'claude' ? ' ' + App.CLAUDE_REQUEST.label : ' ' + (it.post.title || '（無題）') + ' ' + App.postStatus(it.post).label)).join('、');
+        items.map((it) => (it.kind === 'claude' ? ' ' + App.CLAUDE_REQUEST.label
+          : it.kind === 'task' ? ' Claudeへの公開依頼：' + (it.task.title || '（無題）')
+          : ' ' + (it.post.title || '（無題）') + ' ' + App.postStatus(it.post).label)).join('、');
 
       html += '<button type="button" class="' + cls.join(' ') + '" data-date="' + key + '" aria-label="' + U.esc(label) + '">' +
         '<span class="cal-day">' + d.getDate() + '</span>';
       items.slice(0, MAX_PER_CELL).forEach((it) => {
-        if (it.kind === 'claude') {
+        if (it.kind === 'task') {
+          html += '<span class="ev ev-claude" style="--ev-bg:' + App.CLAUDE_COLOR + '">' +
+            '<span class="ev-full ev-title">公開依頼：' + U.esc(it.task.title || '（無題）') + '</span><span class="ev-short">公開依頼</span></span>';
+        } else if (it.kind === 'claude') {
           html += '<span class="ev ev-claude" style="--ev-bg:' + App.CLAUDE_COLOR + '">' +
             '<span class="ev-full">Claudeに公開依頼</span><span class="ev-short">公開依頼</span></span>';
         } else {

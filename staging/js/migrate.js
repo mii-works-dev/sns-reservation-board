@@ -85,6 +85,8 @@
       settings: null,
       legacyDefaults: null,
       migratedCount: legacyCount,
+      // 手動の Claude への公開依頼（v3 のみ。古いバックアップには無いので空）
+      claudeTasks: !Array.isArray(parsed) && Array.isArray(parsed.claudeTasks) ? parsed.claudeTasks.filter((t) => t && typeof t === 'object').map(App.normalizeTask) : [],
     };
     const st = !Array.isArray(parsed) && parsed.settings;
     if (st && Array.isArray(st.destinations)) result.settings = App.normalizeSettings(st);
@@ -100,6 +102,7 @@
         staging: App.IS_STAGING || undefined,
         exportedAt: new Date().toISOString(),
         posts: App.store.all(),
+        claudeTasks: App.store.tasks(),
         settings: App.settings(),
       },
       null,

@@ -34,6 +34,10 @@
       <span>作成途中の新規投稿（下書き）があります</span>
       <button type="button" class="btn btn-small" id="draft-resume">続きを書く</button>
     </div>
+    <div id="claude-draft-banner" class="banner banner-claude" hidden>
+      <span>作成途中のClaudeへの公開依頼（下書き）があります</span>
+      <button type="button" class="btn btn-small" id="claude-draft-resume">続きを書く</button>
+    </div>
     <div id="claude-banner" class="banner banner-claude" hidden></div>
     <div id="empty-banner" class="banner" hidden>
       <span>まだ投稿がありません。「＋ 新規」から登録するか、設定から本番のデータをコピーして試せます。</span>
@@ -83,6 +87,7 @@
   <script src="js/views-edit.js"></script>
   <script src="js/views-request.js"></script>
   <script src="js/views-settings.js"></script>
+  <script src="js/views-claude.js"></script>
   <script src="js/app.js"></script>
   <script src="js/pwa.js"></script>
 </body>

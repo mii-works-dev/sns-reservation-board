@@ -7,7 +7,7 @@
  */
 'use strict';
 
-var CACHE_VERSION = 's2';
+var CACHE_VERSION = 's3';
 var CACHE_PREFIX = 'snsb-staging-';
 var CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 var NETWORK_TIMEOUT_MS = 4000;
@@ -28,6 +28,7 @@ var APP_SHELL = [
   'js/views-edit.js',
   'js/views-request.js',
   'js/views-settings.js',
+  'js/views-claude.js',
   'js/app.js',
   'js/pwa.js',
   'icons/icon-192.png',

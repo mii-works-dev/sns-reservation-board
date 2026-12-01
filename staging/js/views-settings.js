@@ -218,6 +218,8 @@
         const add = res.posts.filter((p) => !curIds.has(p.id));
         const legacy = res.legacyDefaults ? App.migrate.applyLegacyDefaults(App.settings(), res.legacyDefaults) : null;
         const fmt = { v3: '新しい形式（v3）', v2: '旧形式（v2）', v1: '旧形式（v1）' }[res.format];
+        const curTaskIds = new Set(App.store.tasks().map((t) => t.id));
+        const taskOver = res.claudeTasks.filter((t) => curTaskIds.has(t.id)).length;
         const titles = (list) => list.slice(0, 8).map((p) => '<li>' + esc(U.formatDateShort(p.date)) + ' ' + esc(p.title || '（無題）') + '</li>').join('') + (list.length > 8 ? '<li>ほか' + (list.length - 8) + '件</li>' : '');
         body.innerHTML =
           '<p>' + esc(sourceLabel) + '：' + esc(fmt) + '、投稿 ' + res.posts.length + '件</p>' +
@@ -229,6 +231,10 @@
           '<p class="small">新しく追加：' + add.length + '件　／　今ある投稿と同じもの（上書き）：' + over.length + '件　／　今の投稿：' + current.length + '件</p>' +
           (over.length ? '<details class="help"><summary>上書きされる投稿</summary><ul class="small">' + titles(over) + '</ul></details>' : '') +
           (add.length ? '<details class="help"><summary>追加される投稿</summary><ul class="small">' + titles(add) + '</ul></details>' : '') +
+          '<h3 class="sub">Claudeへの公開依頼（手動で登録したもの）</h3>' +
+          '<p class="small">' + (res.claudeTasks.length
+            ? res.claudeTasks.length + '件（うち今あるものと同じ ' + taskOver + '件は上書き）'
+            : 'ファイルには含まれていません（今の ' + App.store.tasks().length + '件は' + '「すべて置き換える」でも残します）') + '</p>' +
           '<h3 class="sub">設定</h3>' +
           (res.settings
             ? '<p class="small">ファイルの設定（投稿先' + res.settings.destinations.length + '件・セット' + res.settings.sets.length + '件・カテゴリ' + res.settings.categories.length + '件）が含まれています。「追加して読み込む」では今の設定に無いものだけ追加し、「すべて置き換える」ではファイルの設定にします。</p>'
@@ -248,6 +254,8 @@
           const warn = [];
           if (replace && current.length) warn.push('・今の投稿 ' + current.length + '件をすべて消して、' + res.posts.length + '件に置き換えます');
           if (!replace && over.length) warn.push('・今の投稿のうち ' + over.length + '件が上書きされます');
+          if (res.claudeTasks.length && replace && App.store.tasks().length) warn.push('・Claudeへの公開依頼（手動）' + App.store.tasks().length + '件を、ファイルの' + res.claudeTasks.length + '件に置き換えます');
+          if (res.claudeTasks.length && !replace && taskOver) warn.push('・Claudeへの公開依頼（手動）' + taskOver + '件が上書きされます');
           if (legacy && legacy.changes.length) warn.push('・既定の担当が変わります（' + legacy.changes.join('、') + '）');
           if (res.settings && replace) warn.push('・設定をファイルの内容に置き換えます');
           if (warn.length && !confirm(warn.join('\n') + '\n\nよろしいですか？\n心配な場合は、先に今のデータのバックアップを書き出してください。')) return;
@@ -268,6 +276,11 @@
           // 投稿
           if (replace) App.store.replaceAll(res.posts);
           else App.store.merge(res.posts);
+          // 手動の Claude 依頼：ファイルにあるときだけ反映（古いバックアップでは今のものを残す）
+          if (res.claudeTasks.length) {
+            if (replace) App.store.replaceTasks(res.claudeTasks);
+            else App.store.mergeTasks(res.claudeTasks);
+          }
           App.refreshMain();
           App.ui.back();
           App.ui.toast((replace ? '置き換えました' : '読み込みました') + '（投稿' + res.posts.length + '件）', 'ok');

@@ -47,7 +47,8 @@
   /* ---------- 日付の詳細 ---------- */
   function claudeBlock(date) {
     const list = App.claudeRequestsOn(date, { includeDone: true });
-    if (!list.length) return '';
+    const tasks = App.claudeTasksOn(date, { includeDone: true });
+    if (!list.length && !tasks.length) return '';
     return '<section class="claude-box" style="--ev-bg:' + App.CLAUDE_COLOR + '">' +
       '<h3>' + esc(App.CLAUDE_REQUEST.label) + '</h3>' +
       list.map((p) =>
@@ -62,6 +63,20 @@
           '</div>' +
         '</div>'
       ).join('') +
+      tasks.map((t) => {
+        const ap = t.postId ? App.store.get(t.postId) : null;
+        return '<div class="claude-row">' +
+          '<div><div class="claude-title">' + esc(t.title || '（無題）') + ' <span class="muted small">（手動で登録）</span></div>' +
+            (ap ? '<div class="muted small">対象の記事：' + esc(U.formatDateShort(ap.date) + ' ' + (ap.title || '')) + '</div>' : '') +
+            (t.note ? '<div class="small">' + esc(t.note.length > 60 ? t.note.slice(0, 60) + '…' : t.note) + '</div>' : '') +
+          '</div>' +
+          '<div class="row-actions">' +
+            '<button type="button" class="btn btn-small" data-act="task-open" data-task="' + esc(t.id) + '">詳細・編集</button>' +
+            '<button type="button" class="btn btn-small" data-act="task-copy" data-task="' + esc(t.id) + '">依頼文をコピー</button>' +
+            '<label class="check"><input type="checkbox" data-act="task-done" data-task="' + esc(t.id) + '"' + (t.requestedAt ? ' checked' : '') + '> 依頼済み</label>' +
+          '</div>' +
+        '</div>';
+      }).join('') +
       '<p class="muted small">依頼済みにすると、カレンダーの紫の予定が消えます。記事の公開そのものはClaudeが行います（このアプリは自動で公開しません）。</p>' +
       '</section>';
   }
@@ -120,7 +135,7 @@
       backLabel: 'カレンダー',
       render(body, entry) {
         entry.right.innerHTML = '<button type="button" class="btn btn-small btn-primary" data-act="new">＋ 新規</button>';
-        entry.right.onclick = (e) => { if (e.target.closest('[data-act="new"]')) App.openPostForm({ mode: 'new', date }); };
+        entry.right.onclick = (e) => { if (e.target.closest('[data-act="new"]')) App.openNewChooser(date); };
         const posts = App.store.all().filter((p) => p.date === date);
         body.innerHTML = claudeBlock(date) +
           (posts.length ? posts.map(postCard).join('') : '<p class="empty">この日の投稿はありません</p>');
@@ -139,6 +154,10 @@
     else if (act === 'has-article') saved(App.store.patch(id, { hasArticle: App.h.articleValue(t.value) }));
     else if (act === 'article-done') saved(App.store.patch(id, { articleDone: t.checked }));
     else if (act === 'claude-done') saved(App.store.patch(id, { claudeRequestedAt: t.checked ? new Date().toISOString() : '' }));
+    else if (act === 'task-done') {
+      const task = App.store.getTask(t.dataset.task);
+      if (task) saved(App.store.upsertTask(Object.assign({}, task, { requestedAt: t.checked ? new Date().toISOString() : '' })));
+    }
     else return;
     App.ui.redrawTop();
   }
@@ -187,6 +206,14 @@
       case 'article':
         App.openArticle(id);
         break;
+      case 'task-open':
+        App.openClaudeTask({ mode: 'edit', id: b.dataset.task });
+        break;
+      case 'task-copy': {
+        const task = App.store.getTask(b.dataset.task);
+        if (task) App.ui.toast((await U.copyText(App.text.claudeTaskText(task))) ? '依頼文をコピーしました（依頼したら「依頼済み」にチェック）' : 'コピーできませんでした', 'ok');
+        break;
+      }
       case 'article-copy':
         App.ui.toast((await U.copyText(p.articleBody)) ? '記事本文をコピーしました' : 'コピーできませんでした', 'ok');
         break;
