@@ -81,6 +81,21 @@
       '</section>';
   }
 
+  /*
+   * 記事の投稿から、Claudeへの公開依頼をそのまま登録・編集するボタン
+   * まだ手動の依頼がなければ「＋ 登録」、あれば「編集」（同じ記事を二重に登録しない）
+   */
+  function claudeTaskButton(p) {
+    if (p.hasArticle !== true) return '';
+    const task = App.manualTaskFor(p);
+    return '<div class="dp-claude">' +
+      (task
+        ? '<button type="button" class="btn btn-small btn-claude" style="--ev-bg:' + App.CLAUDE_COLOR + '" data-act="task-open" data-task="' + esc(task.id) + '">' +
+            'Claudeへの公開依頼（' + esc(U.formatDateShort(task.date)) + (task.requestedAt ? '・依頼済み' : '') + '）を編集 ›</button>'
+        : '<button type="button" class="btn btn-small btn-claude" style="--ev-bg:' + App.CLAUDE_COLOR + '" data-act="task-new" data-id="' + esc(p.id) + '">＋ Claudeへの公開依頼</button>') +
+      '</div>';
+  }
+
   function postCard(p) {
     const st = App.postStatus(p);
     const targets = p.targets.map((t) => {
@@ -118,6 +133,7 @@
               (p.articleBody ? '記事本文（' + p.articleBody.length + '文字） ›' : '記事本文を追加 ›') + '</button>'
           : '') +
       '</div>' +
+      claudeTaskButton(p) +
       (p.targets.length
         ? '<ul class="tg-list">' + targets + '</ul>' +
           '<div class="dp-actions">' +
@@ -207,8 +223,15 @@
         App.openArticle(id);
         break;
       case 'task-open':
-        App.openClaudeTask({ mode: 'edit', id: b.dataset.task });
+        App.openClaudeTask({ mode: 'edit', id: b.dataset.task, backLabel: '日付に戻る' });
         break;
+      case 'task-new': {
+        // 記事とタイトルを引き継ぎ、依頼日は記事の公開予定日の前日（変更できる）
+        const existing = App.manualTaskFor(p);
+        if (existing) App.openClaudeTask({ mode: 'edit', id: existing.id, backLabel: '日付に戻る' });
+        else App.openClaudeTask({ mode: 'new', fromPost: p.id, date: U.addDays(p.date, -App.CLAUDE_REQUEST.daysBefore), backLabel: '日付に戻る' });
+        break;
+      }
       case 'task-copy': {
         const task = App.store.getTask(b.dataset.task);
         if (task) App.ui.toast((await U.copyText(App.text.claudeTaskText(task))) ? '依頼文をコピーしました（依頼したら「依頼済み」にチェック）' : 'コピーできませんでした', 'ok');

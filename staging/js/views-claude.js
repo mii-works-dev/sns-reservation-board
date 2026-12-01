@@ -69,8 +69,16 @@
       }
       store.claudeDraft.clear();
       work = { id: '', date: opt.date || U.todayKey(), title: '', note: '', postId: '', requestedAt: '' };
+      // 記事の詳細から開いたとき：対象の記事とタイトルを引き継ぐ（選び直し不要）
+      const src = opt.fromPost ? store.get(opt.fromPost) : null;
+      if (src) {
+        work.postId = src.id;
+        work.title = src.title;
+      }
     }
-    let titleAuto = !work.title.trim();
+    // タイトルが空、または対象の記事のタイトルのままなら、記事を変えたときにタイトルも追従させる
+    const linked = work.postId ? store.get(work.postId) : null;
+    let titleAuto = !work.title.trim() || (!!linked && linked.title === work.title);
     let formEl;
     let statusEl;
     const setStatus = (text, kind) => { if (statusEl) { statusEl.textContent = text; statusEl.className = 'autosave-status' + (kind ? ' is-' + kind : ''); } };
@@ -107,7 +115,7 @@
 
     App.ui.push({
       title: mode === 'new' ? 'Claudeへの公開依頼（新規）' : 'Claudeへの公開依頼',
-      backLabel: 'カレンダー',
+      backLabel: opt.backLabel || 'カレンダー',
       flush: () => debounced.flush(),
       beforeLeave() {
         debounced.cancel();

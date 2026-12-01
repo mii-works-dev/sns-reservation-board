@@ -184,6 +184,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .req-main { align-items: flex-start; }
 .req-done { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
+/* 記事の詳細の「＋ Claudeへの公開依頼」 */
+.dp-claude { margin: 0 0 8px; }
+.btn-claude { background: var(--ev-bg); color: var(--ev-text); border-color: #b9a3d6; white-space: normal; text-align: left; }
+
 /* 新規登録の選択 */
 .chooser { display: grid; gap: 10px; }
 .chooser-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; min-height: 64px; }
